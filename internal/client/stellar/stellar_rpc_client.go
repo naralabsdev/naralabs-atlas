@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/stellar/go-stellar-sdk/clients/rpcclient"
@@ -116,6 +117,17 @@ func eventTypeToUint32(eventType string) uint32 {
 }
 
 func parseCursorLedger(cursor string) (uint32, error) {
+	// Stellar RPC event cursors are "<TOID>-<index>", where TOID = ledger<<32 | tx<<12 | op.
+	if !strings.Contains(cursor, ".") {
+		if toidPart, _, ok := strings.Cut(cursor, "-"); ok {
+			toid, err := strconv.ParseUint(toidPart, 10, 64)
+			if err != nil {
+				return 0, fmt.Errorf("parse cursor toid: %w", err)
+			}
+			return uint32(toid >> 32), nil
+		}
+	}
+
 	parts := strings.Split(cursor, ".")
 	if len(parts) == 0 {
 		return 0, fmt.Errorf("invalid cursor")

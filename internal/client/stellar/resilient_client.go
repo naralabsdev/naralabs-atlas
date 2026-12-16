@@ -129,17 +129,21 @@ func (c *ResilientClient) FetchEvents(
 
 		allEvents = append(allEvents, page...)
 
+		// nextLedger is the last ledger actually read. It may only jump to the
+		// chain head once pagination is exhausted; stopping early at the limit
+		// must return the position reached, or the caller skips unread events.
 		nextLedger := startLedger
 		if nextCursor != "" {
 			if parsed, parseErr := parseCursorLedger(nextCursor); parseErr == nil && parsed > nextLedger {
 				nextLedger = parsed
 			}
 		}
-		if latestLedger > nextLedger {
-			nextLedger = latestLedger
-		}
 
-		if nextCursor == "" || len(page) == 0 {
+		drained := nextCursor == "" || len(page) == 0
+		if drained {
+			if latestLedger > nextLedger {
+				nextLedger = latestLedger
+			}
 			return allEvents, nextLedger, nil
 		}
 		if input.Limit > 0 && uint32(len(allEvents)) >= input.Limit {

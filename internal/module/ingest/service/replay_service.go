@@ -71,6 +71,27 @@ func (s *ReplayService) Run(ctx context.Context, fromLedger, toLedger uint32) er
 			continue
 		}
 
+		// The query is capped at `limit` events, so a full batch may end inside
+		// a ledger. Defer that last ledger to the next batch so every ledger is
+		// processed whole, and advance the cursor by ledgers, not events.
+		next := upper + 1
+		if len(events) >= limit {
+			lastLedger := events[len(events)-1].Ledger
+			keep := len(events)
+			for keep > 0 && events[keep-1].Ledger == lastLedger {
+				keep--
+			}
+			if keep > 0 {
+				events = events[:keep]
+				next = lastLedger
+			} else {
+				// One ledger holds more than `limit` events; it cannot be split.
+				s.log.Warn("replay batch is a single ledger larger than batch size",
+					"ledger", lastLedger, "batch_size", limit)
+				next = lastLedger + 1
+			}
+		}
+
 		rematerialized := rematerialize(events)
 		if s.semantic != nil {
 			s.semantic.ApplyBatch(ctx, rematerialized, true)
@@ -91,11 +112,7 @@ func (s *ReplayService) Run(ctx context.Context, fromLedger, toLedger uint32) er
 		}
 
 		total += len(rematerialized)
-		last := rematerialized[len(rematerialized)-1].Ledger
-		cursor = last
-		if last >= upper {
-			cursor = upper + 1
-		}
+		cursor = next
 	}
 
 	s.log.Info("decoder replay completed",

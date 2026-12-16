@@ -110,7 +110,7 @@ func TestConfigValidateDefaultsRPCAndPageLimit(t *testing.T) {
 	if err := cfg.validate(); err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Ingest.PageLimit != 1000 {
+	if cfg.Ingest.PageLimit != 10000 {
 		t.Fatalf("page limit=%d", cfg.Ingest.PageLimit)
 	}
 	if cfg.RPC.MaxAttempts != 1 || cfg.RPC.RequestsPerSec != 10 {

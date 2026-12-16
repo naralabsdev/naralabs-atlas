@@ -59,7 +59,7 @@ type IngestConfig struct {
 	PollIntervalMin  time.Duration `env:"POLL_INTERVAL_MIN" env-default:"1s"`
 	PollIntervalMax  time.Duration `env:"POLL_INTERVAL_MAX" env-default:"5s"`
 	BatchSize        int           `env:"INGEST_BATCH_SIZE" env-default:"1000"`
-	PageLimit        int           `env:"INGEST_PAGE_LIMIT" env-default:"1000"`
+	PageLimit        int           `env:"INGEST_PAGE_LIMIT" env-default:"10000"`
 	WatchedContracts string        `env:"WATCHED_CONTRACTS" env-default:""`
 	RetentionLedgers uint32        `env:"RETENTION_LEDGERS" env-default:"17280"`
 	// Absolute ledger or relative offset, e.g. "latest-1000".
@@ -181,7 +181,7 @@ func (c *Config) validate() error {
 		return fmt.Errorf("INGEST_BATCH_SIZE must be positive")
 	}
 	if c.Ingest.PageLimit <= 0 {
-		c.Ingest.PageLimit = 1000
+		c.Ingest.PageLimit = 10000
 	}
 	if c.RPC.MaxAttempts < 1 {
 		c.RPC.MaxAttempts = 1

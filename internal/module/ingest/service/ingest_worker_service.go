@@ -134,56 +134,126 @@ func (w *IngestWorkerService) ingestOnce(ctx context.Context) (bool, error) {
 		return false, err
 	}
 
-	batches := stellar.BuildFilterBatches(cfg.WatchedContractIDs(), 25)
-	totalEvents := 0
-	cursorLedger := startLedger
-
-	for _, batch := range batches {
-		events, nextLedger, fetchErr := w.stellar.FetchEvents(ctx, cfg.Stellar.Network, stellar.FetchEventsInput{
-			StartLedger: startLedger,
-			EndLedger:   latestLedger,
-			Limit:       uint32(cfg.Ingest.PageLimit),
-			ContractIDs: batch,
-		})
-		if rpcchain.IsReanchorCursor(fetchErr) {
-			w.log.Warn("rpc endpoint switched during pagination, re-anchoring",
-				"from_ledger", startLedger,
-				"batch", stellar.FilterBatchLabel(batch),
-			)
-			return false, nil
-		}
-		if fetchErr != nil {
-			return false, fetchErr
-		}
-
-		materialized := w.materializeBatch(ctx, events)
-		if err := w.persist(ctx, materialized); err != nil {
-			return false, err
-		}
-		totalEvents += len(materialized)
-		if nextLedger > cursorLedger {
-			cursorLedger = nextLedger
-		}
-	}
-
-	nextLedger := cursorLedger
-	if nextLedger <= state.LastLedger {
-		nextLedger = latestLedger
-	}
-
-	if err := w.cursorRepo.Upsert(ctx, cfg.Stellar.Network, nextLedger, ""); err != nil {
+	// Each contract batch keeps its own read position. The cursor is the lowest
+	// of them, so nothing unread is ever skipped. Batches that drain to the
+	// head are not fetched again; a busy batch cut at the page limit keeps
+	// reading from where it stopped.
+	cursor, n, err := w.ingestBatches(ctx, cfg, startLedger, latestLedger, func(next uint32) error {
+		return w.cursorRepo.Upsert(ctx, cfg.Stellar.Network, next, "")
+	})
+	if err != nil {
 		return false, err
+	}
+	if cursor <= startLedger {
+		// No forward progress: a re-anchor, or one ledger holding more events than
+		// the page limit. Never jump to the chain head: that skips events.
+		w.log.Warn("ingest made no ledger progress; holding cursor",
+			"last_ledger", startLedger, "latest_ledger", latestLedger)
+		return false, nil
 	}
 
 	w.log.Info("ingest cycle completed",
-		"events", totalEvents,
+		"events", n,
 		"from_ledger", startLedger,
-		"to_ledger", nextLedger,
+		"to_ledger", cursor,
 		"latest_ledger", latestLedger,
 		"scval_failures", scval.FailureCount(),
 	)
 
-	return nextLedger >= latestLedger, nil
+	return cursor >= latestLedger, nil
+}
+
+// maxIngestPasses bounds how long one poll cycle runs before it yields to the
+// next poll. A pass fetches only the batches that still have events to read.
+const maxIngestPasses = 200
+
+// ingestBatches reads every contract batch from `from` through `latest`,
+// persisting as it goes, and returns the lowest ledger that all batches have
+// read through. `commit` is called with that position after each pass, so a
+// crash replays at most one pass (writes are idempotent: the read API uses FINAL).
+func (w *IngestWorkerService) ingestBatches(
+	ctx context.Context,
+	cfg *config.Config,
+	from, latest uint32,
+	commit func(uint32) error,
+) (uint32, int, error) {
+	batches := stellar.BuildFilterBatches(cfg.WatchedContractIDs(), 25)
+	pos := make([]uint32, len(batches))
+	done := make([]bool, len(batches))
+	for i := range pos {
+		pos[i] = from
+	}
+	lowest := func() uint32 {
+		m := pos[0]
+		for _, p := range pos[1:] {
+			if p < m {
+				m = p
+			}
+		}
+		return m
+	}
+
+	total := 0
+	committed := from
+	for pass := 0; pass < maxIngestPasses; pass++ {
+		progressed := false
+		for i, batch := range batches {
+			if done[i] {
+				continue
+			}
+			events, next, fetchErr := w.stellar.FetchEvents(ctx, cfg.Stellar.Network, stellar.FetchEventsInput{
+				StartLedger: pos[i],
+				EndLedger:   latest,
+				Limit:       uint32(cfg.Ingest.PageLimit),
+				ContractIDs: batch,
+			})
+			if rpcchain.IsReanchorCursor(fetchErr) {
+				w.log.Warn("rpc endpoint switched during pagination, re-anchoring",
+					"from_ledger", pos[i],
+					"batch", stellar.FilterBatchLabel(batch),
+				)
+				return lowest(), total, nil
+			}
+			if fetchErr != nil {
+				return lowest(), total, fetchErr
+			}
+
+			materialized := w.materializeBatch(ctx, events)
+			if err := w.persist(ctx, materialized); err != nil {
+				return lowest(), total, err
+			}
+			total += len(materialized)
+
+			switch {
+			case next >= latest:
+				done[i] = true
+				pos[i] = latest
+				progressed = true
+			case next > pos[i]:
+				pos[i] = next
+				progressed = true
+			}
+		}
+
+		cursor := lowest()
+		if cursor > committed {
+			if err := commit(cursor); err != nil {
+				return committed, total, err
+			}
+			committed = cursor
+		}
+		if committed >= latest || ctx.Err() != nil {
+			break
+		}
+		if !progressed {
+			// A batch cannot move past a ledger holding more events than the page
+			// limit. Hold here and say so; the cursor never jumps past unread events.
+			w.log.Warn("ingest made no ledger progress; holding cursor",
+				"last_ledger", committed, "latest_ledger", latest)
+			break
+		}
+	}
+	return committed, total, nil
 }
 
 func (w *IngestWorkerService) persist(ctx context.Context, events []model.ContractEvent) error {
@@ -242,12 +312,7 @@ func (w *IngestWorkerService) maybeRescanReorg(
 	w.log.Info("reorg rescan starting", "from_ledger", reorgFrom, "to_ledger", startLedger)
 	batches := stellar.BuildFilterBatches(cfg.WatchedContractIDs(), 25)
 	for _, batch := range batches {
-		events, _, err := w.stellar.FetchEvents(ctx, cfg.Stellar.Network, stellar.FetchEventsInput{
-			StartLedger: reorgFrom,
-			EndLedger:   startLedger,
-			Limit:       uint32(cfg.Ingest.PageLimit),
-			ContractIDs: batch,
-		})
+		events, err := fetchWindowEvents(ctx, w.stellar, cfg.Stellar.Network, uint32(cfg.Ingest.PageLimit), reorgFrom, startLedger, batch)
 		if err != nil {
 			return err
 		}

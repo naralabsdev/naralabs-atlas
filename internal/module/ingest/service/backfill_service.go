@@ -118,12 +118,7 @@ func (s *BackfillService) Run(ctx context.Context, fromLedger, toLedger uint32) 
 func (s *BackfillService) backfillLedgerWindow(ctx context.Context, fromLedger, toLedger uint32) error {
 	batches := stellar.BuildFilterBatches(s.cfg.WatchedContractIDs(), 25)
 	for _, batch := range batches {
-		events, _, err := s.stellar.FetchEvents(ctx, s.cfg.Stellar.Network, stellar.FetchEventsInput{
-			StartLedger: fromLedger,
-			EndLedger:   toLedger,
-			Limit:       uint32(s.cfg.Ingest.PageLimit),
-			ContractIDs: batch,
-		})
+		events, err := fetchWindowEvents(ctx, s.stellar, s.cfg.Stellar.Network, uint32(s.cfg.Ingest.PageLimit), fromLedger, toLedger, batch)
 		if err != nil {
 			return err
 		}
@@ -160,4 +155,63 @@ func (s *BackfillService) backfillLedgerWindow(ctx context.Context, fromLedger, 
 		s.log.Debug("horizon transactions scanned", "count", len(txs), "from", fromLedger, "to", toLedger)
 	}
 	return nil
+}
+
+// fetchWindowEvents returns every event for batch in [fromLedger, toLedger].
+// A single FetchEvents call stops at the page limit, so this follows the
+// returned position until the window is complete.
+func fetchWindowEvents(
+	ctx context.Context,
+	client stellar.Client,
+	network string,
+	limit uint32,
+	fromLedger, toLedger uint32,
+	batch []string,
+) ([]stellar.ContractEvent, error) {
+	if limit == 0 {
+		limit = 1000
+	}
+	var all []stellar.ContractEvent
+	// Each page restarts at the boundary ledger, so the same event can come back twice.
+	seen := make(map[string]struct{})
+	cursor := fromLedger
+	for {
+		events, next, err := client.FetchEvents(ctx, network, stellar.FetchEventsInput{
+			StartLedger: cursor,
+			EndLedger:   toLedger,
+			Limit:       limit,
+			ContractIDs: batch,
+		})
+		if err != nil {
+			return nil, err
+		}
+		// The RPC does not stop at toLedger, so events past the window are dropped
+		// here, and reaching past it ends the window. Without this a full page at
+		// the window end keeps paging to the chain head.
+		pastEnd := next > toLedger
+		for _, e := range events {
+			if e.Ledger > toLedger {
+				pastEnd = true
+				continue
+			}
+			if _, dup := seen[e.ID]; dup {
+				continue
+			}
+			seen[e.ID] = struct{}{}
+			all = append(all, e)
+		}
+		if pastEnd {
+			return all, nil
+		}
+		// A page shorter than the limit means the window was read to its end.
+		// A full page must be followed, even at toLedger, since more events may
+		// remain in that ledger.
+		if uint32(len(events)) < limit {
+			return all, nil
+		}
+		if next <= cursor {
+			return nil, fmt.Errorf("backfill stalled at ledger %d: more than %d events in one ledger", cursor, limit)
+		}
+		cursor = next
+	}
 }

@@ -67,7 +67,7 @@ func (r *ExploreRepositoryImpl) GetStats(ctx context.Context, network string) (m
 			max(ledger),
 			max(ingested_at),
 			countIf(ingested_at >= now() - INTERVAL 24 HOUR)
-		FROM events
+		FROM events FINAL
 		WHERE network = ?
 	`, network)
 	var oldestLedger, newestLedger uint32
@@ -104,7 +104,7 @@ func (r *ExploreRepositoryImpl) GetStats(ctx context.Context, network string) (m
 
 	rows, err := r.ch.Query(ctx, `
 		SELECT toStartOfHour(ingested_at) AS bucket, count() AS c
-		FROM events
+		FROM events FINAL
 		WHERE network = ?
 		  AND ingested_at >= now() - INTERVAL 14 DAY
 		GROUP BY bucket
@@ -149,7 +149,7 @@ func (r *ExploreRepositoryImpl) ListRecentEvents(ctx context.Context, network st
 			semantic_decoded,
 			decode_summary,
 			ingested_at
-		FROM events
+		FROM events FINAL
 		WHERE network = ?
 		ORDER BY ingested_at DESC, ledger DESC, id DESC
 		LIMIT ?
@@ -204,7 +204,7 @@ func (r *ExploreRepositoryImpl) ListActiveContracts(ctx context.Context, network
 			max(ledger) AS last_ledger,
 			max(ingested_at) AS last_seen,
 			max(semantic_decoded) AS any_decoded
-		FROM events
+		FROM events FINAL
 		WHERE network = ?
 		GROUP BY contract_id
 		ORDER BY last_seen DESC, event_count DESC
@@ -261,7 +261,7 @@ func (r *ExploreRepositoryImpl) GetEventByID(ctx context.Context, network, id st
 			decode_summary,
 			decoded_fields_json,
 			ingested_at
-		FROM events
+		FROM events FINAL
 		WHERE network = ? AND id = ?
 		ORDER BY ingested_at DESC
 		LIMIT 1
@@ -332,7 +332,7 @@ func (r *ExploreRepositoryImpl) GetContractByID(
 			max(ledger) AS last_ledger,
 			max(ingested_at) AS last_seen,
 			max(semantic_decoded) AS any_decoded
-		FROM events
+		FROM events FINAL
 		WHERE network = ? AND contract_id = ?
 	`, network, contractID)
 
@@ -368,7 +368,7 @@ func (r *ExploreRepositoryImpl) GetContractByID(
 
 	breakdownRows, err := r.ch.Query(ctx, `
 		SELECT topics_json, count() AS c
-		FROM events
+		FROM events FINAL
 		WHERE network = ? AND contract_id = ?
 		GROUP BY topics_json
 		ORDER BY c DESC

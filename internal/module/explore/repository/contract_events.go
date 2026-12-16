@@ -52,7 +52,7 @@ func (r *ExploreRepositoryImpl) ListContractEvents(
 
 	countRow := r.ch.QueryRow(ctx, fmt.Sprintf(`
 		SELECT count()
-		FROM events
+		FROM events FINAL
 		WHERE %s
 	`, whereClause), args...)
 	var total uint64
@@ -73,7 +73,7 @@ func (r *ExploreRepositoryImpl) ListContractEvents(
 			semantic_decoded,
 			decode_summary,
 			ingested_at
-		FROM events
+		FROM events FINAL
 		WHERE %s
 		ORDER BY ingested_at DESC, ledger DESC, id DESC
 		LIMIT ? OFFSET ?

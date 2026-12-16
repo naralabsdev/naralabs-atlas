@@ -14,7 +14,7 @@ x-atlas-env: &atlas-env
   POLL_INTERVAL_MIN: 1s
   POLL_INTERVAL_MAX: 5s
   INGEST_BATCH_SIZE: "1000"
-  INGEST_PAGE_LIMIT: "1000"
+  INGEST_PAGE_LIMIT: "10000"
   RETENTION_LEDGERS: "17280"
   REORG_WINDOW: "12"
   REORG_RESCAN_INTERVAL: 5m
@@ -123,7 +123,7 @@ services:
       clickhouse:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8080/health"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
       interval: 10s
       timeout: 5s
       retries: 6

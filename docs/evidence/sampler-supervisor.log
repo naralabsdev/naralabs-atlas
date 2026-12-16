@@ -1,0 +1,30 @@
+2026-12-15T03:56:07Z started ingest-sampler
+2026-12-15T11:10:02Z naralabs-atlas-worker not running; docker compose up -d
+ Container naralabs-postgres Running 
+ Container naralabs-clickhouse Running 
+ Container naralabs-atlas-server Running 
+ Container naralabs-atlas-ch-ui Running 
+ Container naralabs-redis Running 
+ Container naralabs-postgres Waiting 
+ Container naralabs-clickhouse Waiting 
+ Container naralabs-redis Waiting 
+ Container naralabs-clickhouse Healthy 
+ Container naralabs-postgres Healthy 
+ Container naralabs-redis Healthy 
+ Container naralabs-atlas-worker Starting 
+ Container naralabs-atlas-worker Started 
+2026-12-15T11:20:02Z naralabs-atlas-worker not running; docker compose up -d
+ Container naralabs-clickhouse Running 
+ Container naralabs-atlas-server Running 
+ Container naralabs-atlas-ch-ui Running 
+ Container naralabs-redis Running 
+ Container naralabs-postgres Running 
+ Container naralabs-clickhouse Waiting 
+ Container naralabs-postgres Waiting 
+ Container naralabs-redis Waiting 
+ Container naralabs-clickhouse Healthy 
+ Container naralabs-postgres Healthy 
+ Container naralabs-redis Healthy 
+ Container naralabs-atlas-worker Starting 
+ Container naralabs-atlas-worker Started 
+2026-12-15T22:31:04Z started ingest-sampler

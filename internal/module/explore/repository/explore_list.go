@@ -52,7 +52,7 @@ func (r *ExploreRepositoryImpl) ListEvents(
 
 	countRow := r.ch.QueryRow(ctx, fmt.Sprintf(`
 		SELECT count()
-		FROM events
+		FROM events FINAL
 		WHERE %s
 	`, whereClause), args...)
 	var total uint64
@@ -73,7 +73,7 @@ func (r *ExploreRepositoryImpl) ListEvents(
 			semantic_decoded,
 			decode_summary,
 			ingested_at
-		FROM events
+		FROM events FINAL
 		WHERE %s
 		ORDER BY ingested_at DESC, ledger DESC, id DESC
 		LIMIT ? OFFSET ?
@@ -159,7 +159,7 @@ func (r *ExploreRepositoryImpl) ListContracts(
 
 	countRow := r.ch.QueryRow(ctx, fmt.Sprintf(`
 		SELECT uniqExact(contract_id)
-		FROM events
+		FROM events FINAL
 		WHERE %s
 	`, whereClause), args...)
 	var total uint64
@@ -172,7 +172,7 @@ func (r *ExploreRepositoryImpl) ListContracts(
 			SELECT count()
 			FROM (
 				SELECT contract_id
-				FROM events
+				FROM events FINAL
 				WHERE %s
 				GROUP BY contract_id
 				%s
@@ -193,7 +193,7 @@ func (r *ExploreRepositoryImpl) ListContracts(
 			max(ledger) AS last_ledger,
 			max(ingested_at) AS last_seen,
 			max(semantic_decoded) AS any_decoded
-		FROM events
+		FROM events FINAL
 		WHERE %s
 		GROUP BY contract_id
 		%s

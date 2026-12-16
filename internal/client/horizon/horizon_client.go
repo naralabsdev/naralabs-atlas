@@ -60,7 +60,11 @@ func (c *Client) TransactionsByLedgerRange(
 	query := url.Values{}
 	query.Set("order", "asc")
 	query.Set("limit", strconv.Itoa(limit))
-	query.Set("cursor", fmt.Sprintf("%d", fromLedger))
+	// Horizon cursors are paging tokens (TOIDs), not ledger numbers. A transaction
+	// TOID is ledger<<32, so this starts the scan at the first transaction of fromLedger.
+	if fromLedger > 0 {
+		query.Set("cursor", fmt.Sprintf("%d", uint64(fromLedger)<<32))
+	}
 
 	endpoint := fmt.Sprintf("%s/transactions?%s", c.baseURL, query.Encode())
 	out := make([]Transaction, 0, limit)
@@ -77,6 +81,11 @@ func (c *Client) TransactionsByLedgerRange(
 			if tx.Ledger >= fromLedger {
 				out = append(out, tx)
 			}
+		}
+		// An empty page means the scan reached the end of history; stop instead
+		// of following a next link that may point back to the same page.
+		if len(page.Records) == 0 {
+			break
 		}
 		endpoint = page.NextHref
 	}

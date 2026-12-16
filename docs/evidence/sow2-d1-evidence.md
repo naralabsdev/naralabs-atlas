@@ -29,17 +29,17 @@ BASE_URL=http://localhost:8080 ./scripts/indexer-demo.sh
 
 ## 3. Demonstration output
 
-Captured from a live run against the Atlas stack on Stellar testnet (2026-12-14, 19:17 WIB). Full output: [sow2-d1-demo-output.txt](sow2-d1-demo-output.txt).
+Captured from a live run against the Atlas stack on Stellar testnet (interim rerun, 2026-12-17, 04:52 WIB, local stack). Committed in `8b88bd5`. Full output: [sow2-d1-demo-output.txt](sow2-d1-demo-output.txt). A final rerun after the sprint window (2026-12-23) replaces this run.
 
-- **Ingest and stats** (step 2): lag 1 ledger at the start of the run.
-- **Decoded events** (step 3): 248208 decoded events. Sample: `fee` events with decoded `amount`.
-- **Raw events** (step 4): 114360 raw events. Sample: `refresh_success` and `mint`, which have no registered schema.
+- **Ingest and stats** (step 2): 5,620,002 total events; last ingested ledger 6286850, chain head 6286852, lag 2 ledgers at the start of the run.
+- **Decoded events** (step 3): 3,741,927 decoded events. Sample: `fee` events with decoded `amount` (for example `fee: amount=-4845`).
+- **Raw events** (step 4): 1,878,270 raw events. Sample: `pyth_relayed` and `score_change`, which have no registered schema.
 - **Pagination** (step 5): page 1 and page 2 return different first items.
-- **Backfill CLI** (step 6): range 6245368–6245393 completed.
-- **Replay CLI** (step 7): same range completed; 2245 events re-decoded, no scval failures.
-- **Post-run stats** (step 8): lag 0 ledgers, ingest running.
+- **Backfill CLI** (step 6): range 6286822–6286847 completed.
+- **Replay CLI** (step 7): same range completed; 2,356 events re-decoded, no scval failures.
+- **Post-run stats** (step 8): 5,620,371 total events, lag 1 ledger, ingest running.
 
-Note: step 6 logs a non-fatal Horizon warning (`decode horizon page: context deadline exceeded`). Horizon metadata is optional for ingest, and the RPC backfill still completed.
+Earlier run for reference: 2026-12-14, 19:17 WIB, testnet, 248,208 decoded and 114,360 raw events. That run also logged a non-fatal Horizon warning (`decode horizon page: context deadline exceeded`). The 2026-12-17 run logged no such warning.
 
 ## 4. Verification beyond the demo
 
@@ -76,7 +76,7 @@ Note: step 6 logs a non-fatal Horizon warning (`decode horizon page: context dea
 | Screenshots | Not required for D1 | Required for D3 |
 
 **Not 100% yet.** Open items:
-1. Sprint-long window: the VPS window runs until 2026-12-23 15:15 UTC (1 week). Re-run `scripts/indexer-demo.sh` at the end so the demo output matches the final state. `docs/evidence/sow2-d1-demo-output.txt` is still the 2026-12-14 run.
+1. Sprint-long window: the VPS window runs until 2026-12-23 15:15 UTC (1 week). Re-run `scripts/indexer-demo.sh` at the end so the demo output matches the final state. `docs/evidence/sow2-d1-demo-output.txt` is the interim rerun from 2026-12-17 (`8b88bd5`).
 2. Evidence CSVs: `ingest-samples-vps.csv` (VPS) and the laptop `ingest-samples.csv` are not committed. Commit them after the sprint ends and the owner accepts. Source code is already committed (`639a9f0`).
 
 Fixes in this round, verified in tests and against live data:

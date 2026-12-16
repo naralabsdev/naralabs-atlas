@@ -15,7 +15,7 @@ Written for: Instawards ambassador reviewer checking SOW 2 Deliverable 1.
 | Documented backfill or replay CLI for a defined ledger range | `atlas backfill` and `atlas replay` run on a fixed range and complete | §3, demo steps 6–7; `docs/runbook-indexer.md` §6–7 |
 | Architecture and runbook for start, recovery, and backfill entry points | Runbook sections 2 (start), 5 (recovery), 6 (backfill), 7 (replay) | `docs/runbook-indexer.md` |
 | API documentation | OpenAPI at `/openapi.yaml` and `/docs` documents `/v1/events`, `/v1/events/{id}`, `/v1/contracts/{id}/events`, `/v1/stats`, and `decode_status` | `http://localhost:8080/docs` |
-| Source code repository | Repository `naralabs-atlas`; D1 code in `internal/module/ingest`, `internal/module/explore`, `internal/client/stellar`, `internal/client/horizon`, `cmd/backfill`, `cmd/replay` | Git history (see §5) |
+| Source code repository | Repository `naralabs-atlas`; D1 code in `internal/module/ingest`, `internal/module/explore`, `internal/client/stellar`, `internal/client/horizon`, `cmd/backfill`, `cmd/replay` | Commit `639a9f0` on `origin/main` (see §5) |
 | Automated tests | `go test ./...` passes; new regression tests for paging, cursor parsing, backfill, and replay | Test output in §4 |
 | Demonstration script | `scripts/indexer-demo.sh` | Repository |
 
@@ -55,7 +55,7 @@ Note: step 6 logs a non-fatal Horizon warning (`decode horizon page: context dea
 
 ## 5. Status to 100%
 
-**Status (2026-12-15, 11:55 UTC): code and live ingest are fixed. Sprint evidence and source commit are still open.**
+**Status (updated 2026-12-17): code and live ingest are fixed and committed (`639a9f0`, on `origin/main`). The one-week sprint evidence is still running and is the only open item.**
 
 | Item | Status | Evidence / what closes it |
 | --- | --- | --- |
@@ -69,14 +69,15 @@ Note: step 6 logs a non-fatal Horizon warning (`decode horizon page: context dea
 | Backfill completeness spot check | Done | Ledgers 6242000–6242200 (2026-12-15 recount): RPC `getEvents` returns 11,256 distinct event IDs over 2 pages, ClickHouse has 11,256 distinct IDs for the same range. Match |
 | Restart and recovery | Partly done | Worker restarts with `restart: unless-stopped`. The 2026-12-15 outage (03:55 UTC) was a host reboot, not a crash. The `@reboot` and 10-minute cron job now runs `docker compose up -d` if the worker or server is down |
 | Hot reload (runbook §4) | Done | Local worker, `.env` changed `POLL_INTERVAL` 5s to 7s, SIGHUP: `config reloaded via SIGHUP` with `poll_interval: 7s`. In Docker, change the compose env and recreate (runbook §4) |
-| Sprint-long ingest evidence | Open, time-bound | Sprint length is 1 week. SOW 2 puts Deliverable 1 in Week 1 of its breakdown (section 5.1), and gives no end date (sprint start date is blank). Clean window: 2026-12-15 11:54 UTC to 2026-12-22 11:54 UTC. Second gap: the laptop rebooted about 22:31 UTC on 2026-12-15 (one `down` sample at 22:31). The stack came back on its own (Docker restart policy and `@reboot` cron), and lag fell from 3,022 to 0–2 within about 5 minutes. The window restarted from that point, and the gap is recorded here, not removed from the CSV. Lag 0–2 in samples since 12:00 UTC. Sampler writes to `docs/evidence/ingest-samples.csv` every 5 minutes; the 2026-12-15 03:56–10:16 UTC gap (77 `down` samples) stays in the file and is reported openly. Close when the clean window reaches the end date with lag 0–1 throughout (check `ingest_lag_ledgers` in the CSV). |
-| Source committed | Open, waiting for the owner | Commit once D1 is accepted. Working tree has uncommitted changes |
+| Sprint-long ingest evidence | Open, time-bound | Sprint length is 1 week. SOW 2 puts Deliverable 1 in Week 1 of its breakdown (section 5.1), and gives no end date (sprint start date is blank). **Primary evidence source is the production VPS** (Tencent Cloud, host `VM-19-150-ubuntu`, public URL `https://atlas.naralabs.io`). Its sampler runs from `@reboot` and every 10 minutes, and writes to `docs/evidence/ingest-samples-vps.csv` on the VPS. VPS window: 2026-12-16 15:15 UTC to 2026-12-23 15:15 UTC. Known VPS gaps, kept in the file and not removed: 3 samples with no lag value (2026-12-16 17:08, 17:36, and 20:03 UTC), and 12 samples with no decoded count, because the public endpoint timed out. The laptop sampler is a secondary record. Its clean window ran from 2026-12-15 11:54 UTC, with a gap from 03:56 to 10:16 UTC on 2026-12-15 (77 `down` samples, host reboot) and a second reboot about 22:31 UTC on 2026-12-15 (one `down` sample). Lag fell back to 0–2 within about 5 minutes after each reboot. Both gaps stay in the file. Close when the VPS window reaches its end with lag 0–1 throughout (check `ingest_lag_ledgers` in the CSV). **Interim evidence (committed 2026-12-17, 04:42 WIB):** both CSVs run up to 2026-12-16 21:40 UTC. The final evidence is added after the window ends on 2026-12-23 15:15 UTC. |
+| Scoped network | Decided | Testnet (`NETWORK=testnet`) is the network for this sprint. Mainnet is not indexed in this sprint, even though the `ingest_state` table has a mainnet row. |
+| Source committed | Done | Commit `639a9f0` (indexer fixes and this evidence) is on `origin/main`. Sampler OUT_FILE change is in `321cbcb`. Evidence CSVs are not committed yet; they are committed after the sprint ends and the owner accepts |
 | Schema source | Known | Decoded events come from community-sourced schemas loaded from `scripts/seed-production-registry.sql`. Describe this in the submission |
 | Screenshots | Not required for D1 | Required for D3 |
 
 **Not 100% yet.** Open items:
-1. Sprint-long window: runs until 2026-12-22 11:54 UTC (1 week). Re-run `scripts/indexer-demo.sh` at the end so the demo output matches the final state. `docs/evidence/sow2-d1-demo-output.txt` is still the 2026-12-14 run.
-2. Source commit: waiting for the owner, and for the sprint to finish. Working tree is not committed.
+1. Sprint-long window: the VPS window runs until 2026-12-23 15:15 UTC (1 week). Re-run `scripts/indexer-demo.sh` at the end so the demo output matches the final state. `docs/evidence/sow2-d1-demo-output.txt` is still the 2026-12-14 run.
+2. Evidence CSVs: `ingest-samples-vps.csv` (VPS) and the laptop `ingest-samples.csv` are not committed. Commit them after the sprint ends and the owner accepts. Source code is already committed (`639a9f0`).
 
 Fixes in this round, verified in tests and against live data:
 - Cursor never jumps past unread events. Each contract batch keeps its own position, and the cursor is the lowest of them (`ingest_worker_service.go`).

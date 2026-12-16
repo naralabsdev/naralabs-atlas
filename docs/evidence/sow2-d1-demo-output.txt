@@ -1,41 +1,39 @@
-Run at 2026-12-14T12:17:23Z
 
 == 1. Health ==
 {"$schema":"http://localhost:8080/schemas/HealthOutputBody.json","status":"ok"}
 
 
 == 2. Operator stats (ingest lag, last indexed ledger) ==
-total_events:         362568
-last_ingested_ledger: 6245397
-chain_head_ledger:    6245398
-ingest_lag_ledgers:   1
-last_indexed_at:      2026-12-14T12:17:22.402718Z
+total_events:         5620002
+last_ingested_ledger: 6286850
+chain_head_ledger:    6286852
+ingest_lag_ledgers:   2
+last_indexed_at:      2026-12-16T21:51:48.762209Z
 
 == 3. Paginated events API with decode status (decoded) ==
-total decoded: 248208 page: 1 page_size: 3
-  6245397 fee decoded | fee: amount=-56511
-  6245397 fee decoded | fee: amount=-91191
-  6245397 fee decoded | fee: amount=-7119
+total decoded: 3741927 page: 1 page_size: 3
+  6286852 fee decoded | fee: amount=-4845
+  6286852 fee decoded | fee: amount=-6881
+  6286852 fee decoded | fee: amount=-6568
 
 == 4. Paginated events API with decode status (raw) ==
-total raw: 114360 page: 1 page_size: 3
-  6245397 role_granted raw | Role Granted · Caller: {"address":"GDGUQMF3G...
-  6245397 score_change raw | Score Change · 93
-  6245397 score_change raw | Score Change · 85
+total raw: 1878270 page: 1 page_size: 3
+  6286852 pyth_relayed raw | Pyth Relayed · 2 values
+  6286852 score_change raw | Score Change · 97
+  6286852 score_change raw | Score Change · 76
 
 == 5. Pagination: page 2 differs from page 1 ==
-page1 first id: 0026823780160499712-0000000009
-page2 first id: 0026823780160499712-0000000007
+page1 first id: 0027001832324722688-0000000008
+page2 first id: 0027001832324722688-0000000006
 OK: pages differ
 
-== 6. Backfill CLI over defined range 6245368-6245393 ==
-{"time":"2026-12-14T19:17:59.432601238+07:00","level":"WARN","msg":"horizon backfill lookup failed","error":"decode horizon page: context deadline exceeded (Client.Timeout or context cancellation while reading body)"}
-{"time":"2026-12-14T19:17:59.549392369+07:00","level":"INFO","msg":"backfill completed","network":"testnet","from_ledger":6245368,"to_ledger":6245393}
+== 6. Backfill CLI over defined range 6286822-6286847 ==
+{"time":"2026-12-17T04:52:14.096380879+07:00","level":"INFO","msg":"backfill completed","network":"testnet","from_ledger":6286822,"to_ledger":6286847}
 
 == 7. Replay CLI over the same range (re-decode stored events) ==
-{"time":"2026-12-14T19:18:00.460505397+07:00","level":"INFO","msg":"decoder replay completed","network":"testnet","from_ledger":6245368,"to_ledger":6245393,"events":2245,"semantic":true,"scval_failures":0}
+{"time":"2026-12-17T04:52:14.814967462+07:00","level":"INFO","msg":"decoder replay completed","network":"testnet","from_ledger":6286822,"to_ledger":6286847,"events":2356,"semantic":true,"scval_failures":0}
 
 == 8. Events in the demo range after backfill and replay ==
-total_events: 362991 | ingest_lag_ledgers: 0
+total_events: 5620371 | ingest_lag_ledgers: 1
 
 DONE: indexer demo finished.

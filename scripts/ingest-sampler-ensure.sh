@@ -25,6 +25,6 @@ if pgrep -f "[i]ngest-sampler.sh" >/dev/null 2>&1; then
 fi
 
 mkdir -p docs/evidence
-OUT_FILE="$REPO_DIR/docs/evidence/ingest-samples.csv" \
+OUT_FILE="${OUT_FILE:-$REPO_DIR/docs/evidence/ingest-samples.csv}" \
   nohup "$REPO_DIR/scripts/ingest-sampler.sh" >>"$REPO_DIR/docs/evidence/sampler-supervisor.log" 2>&1 &
 echo "$(date -u +%FT%TZ) started ingest-sampler" >>"$REPO_DIR/docs/evidence/sampler-supervisor.log"

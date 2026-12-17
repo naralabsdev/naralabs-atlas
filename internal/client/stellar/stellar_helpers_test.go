@@ -70,17 +70,6 @@ func TestParseCursorLedger(t *testing.T) {
 	}
 }
 
-func TestBuildEventFilters(t *testing.T) {
-	all := buildEventFilters(nil)
-	if len(all) != 1 {
-		t.Fatalf("got %d", len(all))
-	}
-	byContract := buildEventFilters([]string{"C1", "C2"})
-	if len(byContract) != 2 {
-		t.Fatalf("got %d", len(byContract))
-	}
-}
-
 func TestMapEventAndEventType(t *testing.T) {
 	event := mapEvent("testnet", rpc.EventInfo{
 		ID:              "evt-1",

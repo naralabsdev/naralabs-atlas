@@ -68,6 +68,7 @@ Each ingest cycle logs `ingest cycle completed` with `from_ledger`, `to_ledger`,
 | Setting | Effect | Hot reload |
 | --- | --- | --- |
 | `WATCHED_CONTRACTS` | Contract IDs to index. Empty means all. | Yes, via SIGHUP |
+| `WATCHED_EVENTS` | Event names to keep, matched against the first topic (for example `fee,transfer`). Empty keeps all events. Up to 5 names, letters, digits, and `_`, up to 32 characters each. | Yes, via SIGHUP |
 | `POLL_INTERVAL`, `POLL_INTERVAL_MIN`, `POLL_INTERVAL_MAX` | Adaptive poll bounds. | Yes, via SIGHUP |
 | `NETWORK`, `RPC_URL`, `START_LEDGER`, `RETENTION_LEDGERS` | Network and cold-start behavior. | No, restart the worker |
 
@@ -79,6 +80,26 @@ Reload works in two ways, depending on how the worker runs:
 After a reload, confirm the log line `config reloaded via SIGHUP` with the new `watched_contracts` value. If the reload fails, the log shows `config reloaded via SIGHUP rejected` and the old config stays active.
 
 The cursor is not reset by a reload or a restart. The worker continues from the last stored ledger.
+
+### Watch example
+
+Index one token contract and keep only its `fee` events:
+
+```bash
+# .env (host worker) or the shell (Docker Compose interpolates these into the worker environment)
+WATCHED_CONTRACTS=CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
+WATCHED_EVENTS=fee
+
+# Docker Compose: recreate the worker so the new environment is applied
+WATCHED_CONTRACTS=CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC WATCHED_EVENTS=fee docker compose up -d atlas
+```
+
+Check that the scope applied: after a few minutes, `GET /v1/contracts/<CONTRACT_ID>/events?network=testnet` returns only `event_type` `fee` for events ingested since the change. `scripts/watch-replay-demo.sh` runs this check and then restores the default scope.
+
+Limits from the Stellar RPC, enforced by the indexer:
+- Up to 5 contract IDs per RPC filter, and up to 5 filters per request. The indexer therefore fetches 25 contracts per request (`BuildFilterBatches`).
+- Up to 5 event names per watch, applied as topic filters inside each filter.
+- An event name filter is applied at the RPC, so events that do not match are not fetched or stored.
 
 ## 5. Cursor and recovery
 
@@ -118,6 +139,18 @@ Replay re-runs level 2 and level 3 decoding over events already stored in ClickH
 ./bin/atlas replay --from-ledger 1000000 --to-ledger 1010000
 ```
 
+Steps for a schema update (as in `scripts/watch-replay-demo.sh`):
+
+1. Pick the ledger range to replay, for example the ledger of one stored event (`GET /v1/contracts/<CONTRACT_ID>/events?event_type=<name>&page_size=1`). Use an explicit range.
+2. Note the current decoded output for that event: `GET /v1/events/<EVENT_ID>` shows `schema_version`, `decoded_event_name`, and `decoded_fields`.
+3. Publish the new version. Only one `published` schema with `trust_tier = verified` may exist per contract, network, and event name. So archive the old version first (`status = 'archived'`), then publish the new version (`status = 'published'`). Decoding uses the highest published version.
+4. Run replay over the range (`./bin/atlas replay --from-ledger L --to-ledger L`, or `docker exec naralabs-atlas-worker /app/atlas replay ...` in Docker Compose).
+5. Query the same event again. `schema_version` and `decoded_fields` now show the new version.
+
+To roll back, remove the new version, set the old version back to `published`, and replay the same range again.
+
+Replay is idempotent, so running it twice on the same range gives the same rows.
+
 Always pass an explicit `--to-ledger`. With `--to-ledger 0` (open-ended), replay stops at the first gap of `REPLAY_BATCH_SIZE` ledgers with no stored events, so it can finish early.
 
 Requirements: Postgres (registry) and ClickHouse must be reachable.
@@ -154,4 +187,5 @@ curl -s "http://localhost:8080/v1/contracts/<CONTRACT_ID>/events?network=testnet
 - Replay and backfill run as separate processes. Stop the worker first if they touch the same range, to avoid competing writes.
 - Live continuous ingest depends on the RPC endpoint. Use `RPC_FALLBACK_URLS` for failover.
 - Each RPC fetch stops at `INGEST_PAGE_LIMIT` events. The cursor moves only to the last ledger actually read, so the next cycle continues from there. If a single ledger holds more events than that limit, the worker logs `ingest made no ledger progress` and holds the cursor, and backfill fails with `backfill stalled`. Raise `INGEST_PAGE_LIMIT` to clear it.
+- Watch scope changes (`WATCHED_CONTRACTS`, `WATCHED_EVENTS`) apply to new ingest only. Events already stored outside the new scope stay in storage. Use the read API filters to hide them.
 - `events` is a `ReplacingMergeTree`. Re-ingest (reorg rescans, backfill, replay) can write the same event more than once until ClickHouse merges. The read API uses `FINAL`, so counts and pages are deduplicated, at some query cost.

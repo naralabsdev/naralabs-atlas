@@ -35,12 +35,16 @@ func (c *RPCClient) FetchEvents(
 	network string,
 	input FetchEventsInput,
 ) ([]ContractEvent, uint32, error) {
+	filters, err := buildEventFilters(input.ContractIDs, input.EventNames)
+	if err != nil {
+		return nil, 0, err
+	}
 	request := rpc.GetEventsRequest{
 		StartLedger: input.StartLedger,
 		Pagination: &rpc.PaginationOptions{
 			Limit: uint(input.Limit),
 		},
-		Filters: buildEventFilters(input.ContractIDs),
+		Filters: filters,
 	}
 
 	response, err := c.client.GetEvents(ctx, request)
@@ -64,28 +68,6 @@ func (c *RPCClient) FetchEvents(
 	}
 
 	return events, nextLedger, nil
-}
-
-func buildEventFilters(contractIDs []string) []rpc.EventFilter {
-	if len(contractIDs) == 0 {
-		return []rpc.EventFilter{{
-			EventType: rpc.EventTypeSet{
-				rpc.EventTypeContract: nil,
-			},
-		}}
-	}
-
-	filters := make([]rpc.EventFilter, 0, len(contractIDs))
-	for _, contractID := range contractIDs {
-		filters = append(filters, rpc.EventFilter{
-			EventType: rpc.EventTypeSet{
-				rpc.EventTypeContract: nil,
-			},
-			ContractIDs: []string{contractID},
-		})
-	}
-
-	return filters
 }
 
 func mapEvent(network string, event rpc.EventInfo) ContractEvent {

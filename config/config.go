@@ -4,6 +4,7 @@ package config
 import (
 	"fmt"
 	"net"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -61,7 +62,9 @@ type IngestConfig struct {
 	BatchSize        int           `env:"INGEST_BATCH_SIZE" env-default:"1000"`
 	PageLimit        int           `env:"INGEST_PAGE_LIMIT" env-default:"10000"`
 	WatchedContracts string        `env:"WATCHED_CONTRACTS" env-default:""`
-	RetentionLedgers uint32        `env:"RETENTION_LEDGERS" env-default:"17280"`
+	// Event names (topic 0 symbol) to keep for every watched contract. Empty keeps all events.
+	WatchedEvents    string `env:"WATCHED_EVENTS" env-default:""`
+	RetentionLedgers uint32 `env:"RETENTION_LEDGERS" env-default:"17280"`
 	// Absolute ledger or relative offset, e.g. "latest-1000".
 	StartLedgerRaw string        `env:"START_LEDGER" env-default:""`
 	ReorgWindow    uint32        `env:"REORG_WINDOW" env-default:"12"`
@@ -183,6 +186,9 @@ func (c *Config) validate() error {
 	if c.Ingest.PageLimit <= 0 {
 		c.Ingest.PageLimit = 10000
 	}
+	if err := validateWatchedEvents(c.WatchedEventNames()); err != nil {
+		return err
+	}
 	if c.RPC.MaxAttempts < 1 {
 		c.RPC.MaxAttempts = 1
 	}
@@ -242,6 +248,28 @@ func (c *Config) RPCURLs() []string {
 
 func (c *Config) WatchedContractIDs() []string {
 	return parseCSV(c.Ingest.WatchedContracts)
+}
+
+// WatchedEventNames returns the event names to keep, or nil when all events are kept.
+func (c *Config) WatchedEventNames() []string {
+	return parseCSV(c.Ingest.WatchedEvents)
+}
+
+// MaxWatchedEventNames is the RPC limit on topic filters per request.
+const MaxWatchedEventNames = 5
+
+var watchedEventNamePattern = regexp.MustCompile(`^[A-Za-z0-9_]{1,32}$`)
+
+func validateWatchedEvents(names []string) error {
+	if len(names) > MaxWatchedEventNames {
+		return fmt.Errorf("WATCHED_EVENTS allows at most %d event names, got %d", MaxWatchedEventNames, len(names))
+	}
+	for _, name := range names {
+		if !watchedEventNamePattern.MatchString(name) {
+			return fmt.Errorf("WATCHED_EVENTS name %q must be 1-32 characters of letters, digits, or underscore", name)
+		}
+	}
+	return nil
 }
 
 func parseCSV(raw string) []string {

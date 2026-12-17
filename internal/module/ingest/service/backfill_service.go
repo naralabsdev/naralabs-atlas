@@ -118,7 +118,7 @@ func (s *BackfillService) Run(ctx context.Context, fromLedger, toLedger uint32) 
 func (s *BackfillService) backfillLedgerWindow(ctx context.Context, fromLedger, toLedger uint32) error {
 	batches := stellar.BuildFilterBatches(s.cfg.WatchedContractIDs(), 25)
 	for _, batch := range batches {
-		events, err := fetchWindowEvents(ctx, s.stellar, s.cfg.Stellar.Network, uint32(s.cfg.Ingest.PageLimit), fromLedger, toLedger, batch)
+		events, err := fetchWindowEvents(ctx, s.stellar, s.cfg.Stellar.Network, uint32(s.cfg.Ingest.PageLimit), fromLedger, toLedger, batch, s.cfg.WatchedEventNames())
 		if err != nil {
 			return err
 		}
@@ -167,6 +167,7 @@ func fetchWindowEvents(
 	limit uint32,
 	fromLedger, toLedger uint32,
 	batch []string,
+	eventNames []string,
 ) ([]stellar.ContractEvent, error) {
 	if limit == 0 {
 		limit = 1000
@@ -181,6 +182,7 @@ func fetchWindowEvents(
 			EndLedger:   toLedger,
 			Limit:       limit,
 			ContractIDs: batch,
+			EventNames:  eventNames,
 		})
 		if err != nil {
 			return nil, err

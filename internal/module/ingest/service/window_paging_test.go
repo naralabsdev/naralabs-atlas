@@ -55,7 +55,7 @@ func denseEvents(ledgers, perLedger uint32) []stellar.ContractEvent {
 // A window with more events than one page must return all of them.
 func TestFetchWindowEventsReadsWholeWindow(t *testing.T) {
 	src := &limitedStellar{events: denseEvents(200, 10), head: 200} // 2000 events
-	got, err := fetchWindowEvents(context.Background(), src, "testnet", 500, 1, 200, []string{"C1"})
+	got, err := fetchWindowEvents(context.Background(), src, "testnet", 500, 1, 200, []string{"C1"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,7 @@ func TestFetchWindowEventsReadsWholeWindow(t *testing.T) {
 // loudly instead of silently dropping events.
 func TestFetchWindowEventsErrorsOnOversizedLedger(t *testing.T) {
 	src := &limitedStellar{events: denseEvents(1, 600), head: 1}
-	if _, err := fetchWindowEvents(context.Background(), src, "testnet", 500, 1, 1, []string{"C1"}); err == nil {
+	if _, err := fetchWindowEvents(context.Background(), src, "testnet", 500, 1, 1, []string{"C1"}, nil); err == nil {
 		t.Fatal("expected stall error for a ledger above the page limit")
 	}
 }
@@ -104,7 +104,7 @@ func (h *headlessStellar) FetchEvents(
 
 func TestFetchWindowEventsStopsAtWindowEnd(t *testing.T) {
 	src := &headlessStellar{events: denseEvents(5000, 10), head: 5000} // 50k events to head
-	got, err := fetchWindowEvents(context.Background(), src, "testnet", 1000, 1, 12, []string{"C1"})
+	got, err := fetchWindowEvents(context.Background(), src, "testnet", 1000, 1, 12, []string{"C1"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

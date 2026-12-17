@@ -206,6 +206,7 @@ func (w *IngestWorkerService) ingestBatches(
 				EndLedger:   latest,
 				Limit:       uint32(cfg.Ingest.PageLimit),
 				ContractIDs: batch,
+				EventNames:  cfg.WatchedEventNames(),
 			})
 			if rpcchain.IsReanchorCursor(fetchErr) {
 				w.log.Warn("rpc endpoint switched during pagination, re-anchoring",
@@ -312,7 +313,7 @@ func (w *IngestWorkerService) maybeRescanReorg(
 	w.log.Info("reorg rescan starting", "from_ledger", reorgFrom, "to_ledger", startLedger)
 	batches := stellar.BuildFilterBatches(cfg.WatchedContractIDs(), 25)
 	for _, batch := range batches {
-		events, err := fetchWindowEvents(ctx, w.stellar, cfg.Stellar.Network, uint32(cfg.Ingest.PageLimit), reorgFrom, startLedger, batch)
+		events, err := fetchWindowEvents(ctx, w.stellar, cfg.Stellar.Network, uint32(cfg.Ingest.PageLimit), reorgFrom, startLedger, batch, cfg.WatchedEventNames())
 		if err != nil {
 			return err
 		}

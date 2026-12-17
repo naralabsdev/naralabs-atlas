@@ -10,6 +10,9 @@ x-atlas-env: &atlas-env
   HORIZON_URL: https://horizon-testnet.stellar.org
   POSTGRES_URL: postgres://atlas:atlas@postgres:5432/atlas?sslmode=disable
   CLICKHOUSE_URL: clickhouse://atlas:atlas@clickhouse:9000/atlas
+  # Watch scope. Empty means all contracts and all events. Set in .env or the shell, then recreate the worker.
+  WATCHED_CONTRACTS: ${WATCHED_CONTRACTS:-}
+  WATCHED_EVENTS: ${WATCHED_EVENTS:-}
   POLL_INTERVAL: 5s
   POLL_INTERVAL_MIN: 1s
   POLL_INTERVAL_MAX: 5s

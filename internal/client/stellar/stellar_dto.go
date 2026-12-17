@@ -12,6 +12,8 @@ type FetchEventsInput struct {
 	Limit       uint32
 	Cursor      string
 	ContractIDs []string
+	// EventNames keeps only events whose first topic is one of these symbols. Empty keeps all.
+	EventNames []string
 }
 
 // ContractEvent is the RPC payload before Atlas level-1/2 normalization.

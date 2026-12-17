@@ -1,0 +1,41 @@
+
+== 1. Watch configuration ==
+watch contract: CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
+watch event:    fee
+worker recreated with the watch config at 2026-12-17T11:04:03Z; waiting 90s for new ledgers
+events ingested since watch applied: 100
+event types among them: ['fee']
+OK: only 'fee' events are stored for the watched contract
+
+== 2. Pick a fixed ledger range from a stored fee event ==
+event: 0027042819197628416-0000000018
+ledger range: 6296396-6296396
+
+== 3. Decoded output before the schema change (v1) ==
+decoded_event_name: fee
+schema_version:     1
+decoded_fields:     {"amount": "-4815"}
+
+== 4. Publish schema v2 (field amount renamed to fee_amount) ==
+schema v1 archived: 460a63ad-fd8a-4ac4-8756-ec88484b1f34
+schema v2 published: be32b173-5d13-4f3c-9423-54199a074219
+
+== 5. Replay the fixed ledger range ==
+{"time":"2026-12-17T11:07:27.442909638Z","level":"INFO","msg":"decoder replay completed","network":"testnet","from_ledger":6296396,"to_ledger":6296396,"events":110,"semantic":true,"scval_failures":0}
+
+== 6. Decoded output after the schema change (v2) ==
+decoded_event_name: fee
+schema_version:     2
+decoded_fields:     {"fee_amount": "-4815"}
+OK: replay reproduced the v2 decoded output
+
+== 7. Revert: remove v2, replay the same range, check v1 output returns ==
+{"time":"2026-12-17T11:07:31.565549781Z","level":"INFO","msg":"decoder replay completed","network":"testnet","from_ledger":6296396,"to_ledger":6296396,"events":165,"semantic":true,"scval_failures":0}
+schema_version:     1
+decoded_fields:     {"amount": "-4815"}
+OK: revert returned to schema v1
+
+DONE: watch and replay demo finished.
+
+== Restore worker to all contracts and all events ==
+worker restored to default scope

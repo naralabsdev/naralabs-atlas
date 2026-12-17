@@ -176,10 +176,14 @@ func (c *ResilientClient) fetchPage(ctx context.Context, rpcURL string, input Fe
 		pagination.Cursor = &cursor
 	}
 
+	filters, err := buildEventFilters(input.ContractIDs, input.EventNames)
+	if err != nil {
+		return pageResult{}, err
+	}
 	request := rpc.GetEventsRequest{
 		StartLedger: input.StartLedger,
 		Pagination:  pagination,
-		Filters:     buildEventFilters(input.ContractIDs),
+		Filters:     filters,
 	}
 
 	response, err := c.clientFor(rpcURL).GetEvents(ctx, request)

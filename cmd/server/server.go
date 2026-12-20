@@ -24,9 +24,13 @@ import (
 	"github.com/naralabs/naralabs-atlas/internal/module/explore/repository"
 	"github.com/naralabs/naralabs-atlas/internal/module/explore/routes"
 	"github.com/naralabs/naralabs-atlas/internal/module/explore/service"
+	ingestrepo "github.com/naralabs/naralabs-atlas/internal/module/ingest/repository"
 	registryhandler "github.com/naralabs/naralabs-atlas/internal/module/registry/handler"
 	registryrepo "github.com/naralabs/naralabs-atlas/internal/module/registry/repository"
 	registryservice "github.com/naralabs/naralabs-atlas/internal/module/registry/service"
+	webhookhandler "github.com/naralabs/naralabs-atlas/internal/module/webhook/handler"
+	webhookrepo "github.com/naralabs/naralabs-atlas/internal/module/webhook/repository"
+	webhookservice "github.com/naralabs/naralabs-atlas/internal/module/webhook/service"
 	"github.com/naralabs/naralabs-atlas/lib/clickhouse"
 	"github.com/naralabs/naralabs-atlas/lib/db"
 	mailemail "github.com/naralabs/naralabs-atlas/lib/email"
@@ -110,6 +114,19 @@ func Run(ctx context.Context) error {
 	bundleSvc := registryservice.NewSchemaBundleService(schemaRepo, repo, cfg.Stellar.Network)
 	bundleHandler := registryhandler.NewBundleHandler(bundleSvc)
 
+	webhookSvc := webhookservice.NewService(
+		webhookrepo.New(pg),
+		webhookAuth{AuthService: authSvc, keys: apiKeySvc},
+		ingestrepo.NewCursorRepository(pg),
+		webhookservice.Config{
+			Network:             cfg.Stellar.Network,
+			AllowHTTP:           cfg.Webhook.AllowHTTP,
+			AllowPrivateTargets: cfg.Webhook.AllowPrivateTargets,
+			MaxEndpointsPerUser: cfg.Webhook.MaxEndpointsPerUser,
+		},
+	)
+	webhookHandler := webhookhandler.New(webhookSvc)
+
 	decodeSchemaLookup := decoderservice.NewSchemaRepositoryAdapter(schemaRepo)
 	decodeSvc := decoderservice.NewDecodeService(decodeSchemaLookup)
 	decodeHandler := decoderhandler.NewDecodeHandler(decodeSvc, apiKeySvc, cfg.Playground.BFFToken)
@@ -136,6 +153,7 @@ func Run(ctx context.Context) error {
 		registryHandler,
 		projectHandler,
 		bundleHandler,
+		webhookHandler,
 	)
 
 	runCtx, runCancel := context.WithCancel(ctx)
@@ -201,4 +219,14 @@ func newAuthMailer(cfg *config.Config) mailemail.Sender {
 		return mailemail.NewResendSender(cfg.Auth.ResendAPIKey, cfg.Auth.EmailFrom)
 	}
 	return mailemail.LogSender{}
+}
+
+// webhookAuth accepts both JWT sessions and API keys for webhook management.
+type webhookAuth struct {
+	*authservice.AuthService
+	keys *authservice.APIKeyService
+}
+
+func (a webhookAuth) ResolveAPIKeyAuth(ctx context.Context, authorization string) (string, string, error) {
+	return a.keys.ResolveAPIKeyAuth(ctx, authorization)
 }

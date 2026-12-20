@@ -14,6 +14,8 @@ import (
 	"github.com/naralabs/naralabs-atlas/internal/client/stellar"
 	ingestrepo "github.com/naralabs/naralabs-atlas/internal/module/ingest/repository"
 	ingestsvc "github.com/naralabs/naralabs-atlas/internal/module/ingest/service"
+	webhookrepo "github.com/naralabs/naralabs-atlas/internal/module/webhook/repository"
+	webhookservice "github.com/naralabs/naralabs-atlas/internal/module/webhook/service"
 	"github.com/naralabs/naralabs-atlas/internal/wiring"
 	"github.com/naralabs/naralabs-atlas/lib/clickhouse"
 	"github.com/naralabs/naralabs-atlas/lib/db"
@@ -80,6 +82,19 @@ func Run(ctx context.Context) error {
 		publisher,
 		wiring.NewSemanticEnricher(pgPool),
 	)
+
+	// Webhooks: matching is part of the ingest pass (so a stored event is queued
+	// before the cursor moves past it), and sending runs in its own loop so a slow
+	// receiver cannot delay ingest.
+	webhooks := webhookrepo.New(pgPool)
+	worker.SetWebhookEnqueuer(webhookservice.NewEnqueuer(webhooks))
+	dispatcher := webhookservice.NewDispatcher(webhooks, log, webhookservice.DispatcherConfig{
+		Batch:         cfg.Webhook.DispatchBatch,
+		Concurrency:   cfg.Webhook.Concurrency,
+		RatePerSecond: cfg.Webhook.RatePerSecond,
+		AllowPrivate:  cfg.Webhook.AllowPrivateTargets,
+	})
+	go dispatcher.Run(ctx)
 
 	go watchConfigReload(ctx, log, worker)
 

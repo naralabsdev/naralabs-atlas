@@ -24,6 +24,10 @@ x-atlas-env: &atlas-env
   SHUTDOWN_TIMEOUT: 10s
   REALTIME_ENABLED: "true"
   REALTIME_REDIS_URL: redis://redis:6379/0
+  # Webhook targets. Both stay false in production. Enable only for a local
+  # receiver demo, from the shell or .env, then recreate the atlas containers.
+  WEBHOOK_ALLOW_HTTP: ${WEBHOOK_ALLOW_HTTP:-false}
+  WEBHOOK_ALLOW_PRIVATE_TARGETS: ${WEBHOOK_ALLOW_PRIVATE_TARGETS:-false}
 
 services:
   redis:
@@ -80,6 +84,9 @@ services:
     container_name: naralabs-atlas-worker
     environment:
       <<: *atlas-env
+    # Lets the worker reach a webhook receiver on the Docker host (local demo only).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     command: ["worker"]
     depends_on:
       redis:

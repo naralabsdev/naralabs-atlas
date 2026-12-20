@@ -25,6 +25,7 @@ type IngestWorkerService struct {
 	derivedRepo repository.DerivedRepository
 	publisher   realtime.Publisher
 	semantic    *SemanticEnricher
+	webhooks    WebhookEnqueuer
 
 	pollInterval atomic.Int64
 	lastReorg    atomic.Int64
@@ -303,6 +304,14 @@ func (w *IngestWorkerService) persist(ctx context.Context, events []model.Contra
 		}
 		if len(tokens) > 0 {
 			if err := w.derivedRepo.UpsertTokenEvents(ctx, tokens); err != nil {
+				return err
+			}
+		}
+		if w.webhooks != nil {
+			// Returning the error keeps the cursor where it is, so this batch is
+			// retried. Deliveries are idempotent per event, so a retry cannot
+			// send an event twice.
+			if err := w.webhooks.Enqueue(ctx, cfg.Stellar.Network, chunk); err != nil {
 				return err
 			}
 		}

@@ -189,3 +189,50 @@ curl -s "http://localhost:8080/v1/contracts/<CONTRACT_ID>/events?network=testnet
 - Each RPC fetch stops at `INGEST_PAGE_LIMIT` events. The cursor moves only to the last ledger actually read, so the next cycle continues from there. If a single ledger holds more events than that limit, the worker logs `ingest made no ledger progress` and holds the cursor, and backfill fails with `backfill stalled`. Raise `INGEST_PAGE_LIMIT` to clear it.
 - Watch scope changes (`WATCHED_CONTRACTS`, `WATCHED_EVENTS`) apply to new ingest only. Events already stored outside the new scope stay in storage. Use the read API filters to hide them.
 - `events` is a `ReplacingMergeTree`. Re-ingest (reorg rescans, backfill, replay) can write the same event more than once until ClickHouse merges. The read API uses `FINAL`, so counts and pages are deduplicated, at some query cost.
+
+## 10. Webhooks (decoded event delivery)
+
+Integrator guide: [docs/webhooks.md](webhooks.md). This section covers operating the feature.
+
+**Where it runs.** The worker matches each newly stored event to active registrations and writes one row per match to `webhook_deliveries`. A dispatcher goroutine in the same worker sends them. Ingest is never blocked by a slow receiver. Matching is part of the ingest pass, so an event is queued before the cursor moves past it. If queueing fails, the cycle is retried, and per-event uniqueness prevents duplicates.
+
+**Settings** (all optional, defaults in `config/config.go`):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `WEBHOOK_ALLOW_HTTP` | `false` | Allow `http://` targets. Local demos only. |
+| `WEBHOOK_ALLOW_PRIVATE_TARGETS` | `false` | Allow private and loopback addresses. Local demos only. Enabling it on a shared host lets endpoints reach internal services. |
+| `WEBHOOK_RATE_PER_SECOND` | `20` | Requests per second to one registration. |
+| `WEBHOOK_CONCURRENCY` | `8` | Requests in flight across all registrations. |
+| `WEBHOOK_DISPATCH_BATCH` | `50` | Deliveries claimed per pass. |
+| `WEBHOOK_MAX_ENDPOINTS_PER_USER` | `10` | Registrations per account. |
+
+Both target flags must stay `false` in production.
+
+**Checks.**
+
+```bash
+# Queue and outcome counts per status
+docker exec naralabs-postgres psql -U atlas -d atlas -c "
+  SELECT status, COUNT(*) FROM webhook_deliveries GROUP BY status;"
+
+# Oldest pending delivery (a growing age means the dispatcher is behind or a receiver is failing)
+docker exec naralabs-postgres psql -U atlas -d atlas -c "
+  SELECT MIN(created_at) AS oldest_pending FROM webhook_deliveries WHERE status = 'pending';"
+
+# Failures in the worker log
+docker logs --since 10m naralabs-atlas-worker 2>&1 | grep 'webhook delivery failed'
+```
+
+**Common problems.**
+
+- *Registration returns 422 "url must use https"*: the URL is `http://` and `WEBHOOK_ALLOW_HTTP` is off.
+- *Registration returns 422 "private and loopback addresses are not allowed"*: the URL is a literal private IP. Hostnames that resolve to private addresses are refused at send time, not at registration.
+- *Deliveries stay `pending` with `attempts = 0`*: the dispatcher is not running, or the endpoint is paused (`active = false`). Check the worker log for `webhook dispatch pass failed`.
+- *Deliveries fail with `connection refused` or timeouts*: the receiver is down or unreachable from the worker. The registration's remaining deliveries wait 5 s between passes. They are not dropped.
+- *Deliveries fail with `receiver returned HTTP 500`*: the receiver is failing. Each delivery retries on the schedule in `docs/webhooks.md`. After 8 attempts a delivery is `failed` and is not sent again.
+- *A delivery is missing*: check that the contract is in the worker's ingest scope (`WATCHED_CONTRACTS`). An event outside that scope is never stored and never queued.
+
+**Recovering.** There is no redeliver command. For a `failed` delivery, the receiver can fetch the event from `/v1/events/{id}` and reconcile on its side. Deleting a registration removes its pending deliveries.
+
+**Known limits.** The signing secret is stored in plain text. Replay and backfill never queue webhooks. The delivery log has no retention policy yet.

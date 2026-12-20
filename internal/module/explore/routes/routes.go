@@ -19,6 +19,8 @@ import (
 	"github.com/naralabs/naralabs-atlas/internal/module/explore/handler"
 	registryhandler "github.com/naralabs/naralabs-atlas/internal/module/registry/handler"
 	registryroutes "github.com/naralabs/naralabs-atlas/internal/module/registry/routes"
+	webhookhandler "github.com/naralabs/naralabs-atlas/internal/module/webhook/handler"
+	webhookroutes "github.com/naralabs/naralabs-atlas/internal/module/webhook/routes"
 )
 
 const openAPIVersion = "0.3.0"
@@ -132,6 +134,7 @@ func NewRouter(
 	registryHandler *registryhandler.SchemaHandler,
 	projectHandler *registryhandler.ProjectHandler,
 	bundleHandler *registryhandler.BundleHandler,
+	webhookHandler *webhookhandler.Handler,
 ) http.Handler {
 	api, router := NewAPI(cfg)
 	RegisterExploreRoutes(api, exploreHandler)
@@ -152,6 +155,9 @@ func NewRouter(
 	}
 	if registryHandler != nil || projectHandler != nil || bundleHandler != nil {
 		registryroutes.RegisterRegistryRoutes(api, registryHandler, projectHandler, bundleHandler)
+	}
+	if webhookHandler != nil {
+		webhookroutes.RegisterWebhookRoutes(api, webhookHandler)
 	}
 	return router
 }

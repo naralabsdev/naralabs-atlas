@@ -107,6 +107,26 @@ type PlaygroundConfig struct {
 	BFFToken string `env:"PLAYGROUND_BFF_TOKEN"`
 }
 
+// WebhookConfig controls outbound event webhooks (SOW 2 Deliverable 3).
+// The defaults are safe for production: HTTPS only, and no delivery to
+// private, loopback or link-local addresses.
+type WebhookConfig struct {
+	// AllowHTTP permits http:// target URLs. Local demos only.
+	AllowHTTP bool `env:"WEBHOOK_ALLOW_HTTP" env-default:"false"`
+	// AllowPrivateTargets permits delivery to private or loopback addresses.
+	// Local demos only; enabling it on a shared host lets endpoints reach
+	// internal services.
+	AllowPrivateTargets bool `env:"WEBHOOK_ALLOW_PRIVATE_TARGETS" env-default:"false"`
+	// RatePerSecond caps outbound deliveries per endpoint.
+	RatePerSecond int `env:"WEBHOOK_RATE_PER_SECOND" env-default:"20"`
+	// Concurrency is how many webhook POSTs run at once across all endpoints.
+	Concurrency int `env:"WEBHOOK_CONCURRENCY" env-default:"8"`
+	// DispatchBatch is the number of deliveries claimed per dispatcher pass.
+	DispatchBatch int `env:"WEBHOOK_DISPATCH_BATCH" env-default:"50"`
+	// MaxEndpointsPerUser bounds how many registrations one account may hold.
+	MaxEndpointsPerUser int `env:"WEBHOOK_MAX_ENDPOINTS_PER_USER" env-default:"10"`
+}
+
 // Config holds all runtime configuration for the Atlas worker.
 type Config struct {
 	ServiceName     string        `env:"SERVICE_NAME" env-default:"naralabs-atlas"`
@@ -127,6 +147,7 @@ type Config struct {
 	Realtime   RealtimeConfig
 	Playground PlaygroundConfig
 	Explore    ExploreConfig
+	Webhook    WebhookConfig
 }
 
 var (
@@ -189,6 +210,18 @@ func (c *Config) validate() error {
 	}
 	if err := validateWatchedEvents(c.WatchedEventNames()); err != nil {
 		return err
+	}
+	if c.Webhook.RatePerSecond <= 0 {
+		c.Webhook.RatePerSecond = 20
+	}
+	if c.Webhook.DispatchBatch <= 0 {
+		c.Webhook.DispatchBatch = 50
+	}
+	if c.Webhook.Concurrency <= 0 {
+		c.Webhook.Concurrency = 8
+	}
+	if c.Webhook.MaxEndpointsPerUser <= 0 {
+		c.Webhook.MaxEndpointsPerUser = 10
 	}
 	if c.RPC.MaxAttempts < 1 {
 		c.RPC.MaxAttempts = 1

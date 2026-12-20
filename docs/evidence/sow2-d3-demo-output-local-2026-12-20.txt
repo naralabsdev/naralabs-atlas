@@ -1,0 +1,130 @@
+
+== 1. Preconditions ==
+{"$schema":"http://127.0.0.1:8080/schemas/HealthOutputBody.json","status":"ok"}
+
+last_ingested_ledger: 6347282  lag: 0
+
+== 2. Start local receiver (answers 500 on every 4th request to show retries) ==
+receiver pid 523201 on 172.17.0.1:9100 (worker reaches it as host.docker.internal), log /tmp/tmp.kg9eBr4wOz/receiver.jsonl
+
+== 3. Demo account and API key ==
+demo user d22dd6be-8a0c-4ca1-934a-b3d7b6c5d4af verified; API key prefix nl_api_24faf...
+
+== 4. Register webhook (authenticated with the API key) ==
+id:            b81cac09-210c-47c8-b7b0-8f27641c5d38
+url:           http://host.docker.internal:9100/naralabs/events
+contract_ids:  4 contracts
+start_ledger:  6347282
+active:        True
+secret:        whsec_WEgX... (shown once)
+
+== 5. Management: list, pause, resume ==
+registrations listed: 1
+paused, active = False
+resumed, active = True
+
+== 6. Wait for deliveries (up to 900s) ==
+received=0 distinct_contracts=0 retried_then_delivered=0 raw=0
+received=42 distinct_contracts=1 retried_then_delivered=0 raw=0
+received=133 distinct_contracts=3 retried_then_delivered=10 raw=1
+
+== 7. Delivery log (newest 200 rows) ==
+rows: 163 by status: {'delivered': 133, 'pending': 30} by kind: {'decoded': 160, 'raw': 3}
+delivered after a retry: 10
+  event 0027261372903489536-0000000000 attempts 2 status delivered last_error -
+  event 0027261372903456768-0000000001 attempts 2 status delivered last_error -
+
+== 8. Receiver check: signatures, payloads, dedupe ==
+requests received:           177 ( 44 answered 500 on purpose )
+bad signatures (HMAC or skew > 300s at receipt): 0
+event types received:        {'event.decoded': 132, 'event.raw': 1}
+distinct contracts received: 3
+distinct events received:    133
+delivered events not seen by receiver: 0
+events answered 500 then delivered on retry: 10
+
+== 9. Raw fallback payload (event with no registered schema) ==
+{
+  "type": "event.raw",
+  "event": {
+    "id": "0027261377198428160-0000000000",
+    "value": {
+      "map": {
+        "entries": [
+          {
+            "k": {
+              "symbol": "amount"
+            },
+            "v": {
+              "i128": "972423"
+            }
+          },
+          {
+            "k": {
+              "symbol": "to_muxed_id"
+            },
+            "v": {
+              "u64": 6539456589121746515
+            }
+          }
+        ]
+      }
+    },
+    "ledger": 6347284,
+    "topics": [
+      {
+        "symbol": "transfer"
+      },
+      {
+        "address": "GCNOVUE2DB4VMR5VTGKSK44LB3DBWUXEOELO4ZADR7RLYXCLXE25WG5V"
+      },
+      {
+        "address": "GBKYULFA4CMQKNLFLNU7MNFB26J53CXPKIEDXIUHC5GZVQ7XKCOBKLYZ"
+      },
+      {
+        "string": "USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+      }
+    ],
+    "decoded": false,
+    "txn_hash": "35c2c83dd559dd4c3b44ff2ab74a74caf7878fd62fa082fecec9fdeda97c3146",
+    "event_name": "transfer",
+    "contract_id": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+  },
+  "network": "testnet",
+  "created_at": "2026-12-20T09:48:02.296982877Z",
+  "endpoint_id": "b81cac09-210c-47c8-b7b0-8f27641c5d38"
+}
+
+== 10. Same event in the read API ==
+webhook delivery for event 0027261385788358656-0000000000:
+{
+  "type": "event.decoded",
+  "event": {
+    "id": "0027261385788358656-0000000000",
+    "ledger": 6347286,
+    "decoded": true,
+    "txn_hash": "a37e37a8671290cdd8475c4b7c1b535af39351a8fe9a796ee6c9b34e82844852",
+    "event_name": "fee",
+    "contract_id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "decoded_fields": {
+      "amount": "200"
+    },
+    "schema_version": 1
+  },
+  "network": "testnet",
+  "created_at": "2026-12-20T09:48:08.78041191Z",
+  "endpoint_id": "b81cac09-210c-47c8-b7b0-8f27641c5d38"
+}
+read API /v1/events/0027261385788358656-0000000000:
+{
+  "id": "0027261385788358656-0000000000",
+  "contract_id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "ledger": 6347286,
+  "event_type": "fee",
+  "decode_status": "decoded",
+  "summary_preview": "fee: amount=200"
+}
+
+== 11. Cleanup ==
+webhook deleted: True
+demo done; receiver stopped and demo account removed on exit

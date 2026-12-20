@@ -28,6 +28,15 @@ type IngestWorkerService struct {
 
 	pollInterval atomic.Int64
 	lastReorg    atomic.Int64
+
+	// stage holds the time spent in each stage of the current cycle. Only the
+	// poll loop touches it.
+	stage cycleStage
+}
+
+type cycleStage struct {
+	fetch   time.Duration
+	persist time.Duration
 }
 
 func NewIngestWorkerService(
@@ -107,10 +116,13 @@ func (w *IngestWorkerService) ingestOnce(ctx context.Context) (bool, error) {
 		return false, err
 	}
 
+	w.stage = cycleStage{}
+	cycleStart := time.Now()
 	latestLedger, err := w.stellar.LatestLedger(ctx)
 	if err != nil {
 		return false, err
 	}
+	headDur := time.Since(cycleStart)
 
 	startLedger, err := ResolveColdStart(
 		state.LastLedger,
@@ -158,6 +170,10 @@ func (w *IngestWorkerService) ingestOnce(ctx context.Context) (bool, error) {
 		"to_ledger", cursor,
 		"latest_ledger", latestLedger,
 		"scval_failures", scval.FailureCount(),
+		"ms_total", time.Since(cycleStart).Milliseconds(),
+		"ms_head", headDur.Milliseconds(),
+		"ms_fetch", w.stage.fetch.Milliseconds(),
+		"ms_persist", w.stage.persist.Milliseconds(),
 	)
 
 	return cursor >= latestLedger, nil
@@ -201,6 +217,7 @@ func (w *IngestWorkerService) ingestBatches(
 			if done[i] {
 				continue
 			}
+			fetchStart := time.Now()
 			events, next, fetchErr := w.stellar.FetchEvents(ctx, cfg.Stellar.Network, stellar.FetchEventsInput{
 				StartLedger: pos[i],
 				EndLedger:   latest,
@@ -208,6 +225,7 @@ func (w *IngestWorkerService) ingestBatches(
 				ContractIDs: batch,
 				EventNames:  cfg.WatchedEventNames(),
 			})
+			w.stage.fetch += time.Since(fetchStart)
 			if rpcchain.IsReanchorCursor(fetchErr) {
 				w.log.Warn("rpc endpoint switched during pagination, re-anchoring",
 					"from_ledger", pos[i],
@@ -220,9 +238,11 @@ func (w *IngestWorkerService) ingestBatches(
 			}
 
 			materialized := w.materializeBatch(ctx, events)
+			persistStart := time.Now()
 			if err := w.persist(ctx, materialized); err != nil {
 				return lowest(), total, err
 			}
+			w.stage.persist += time.Since(persistStart)
 			total += len(materialized)
 
 			switch {

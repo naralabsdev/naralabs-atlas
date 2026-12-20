@@ -9,15 +9,21 @@ import (
 
 // sharedQueryTimeout bounds one shared execution. The execution runs detached
 // from any single caller, so a caller that gives up does not cancel the query
-// other callers are waiting for.
-const sharedQueryTimeout = 30 * time.Second
+// other callers are waiting for. It is longer than a cold FINAL scan on a large
+// events table, so a refresh is not cut short.
+const sharedQueryTimeout = 90 * time.Second
 
-// queryCache keeps successful results of read-only ClickHouse queries for a
-// short TTL, and lets concurrent callers with the same key share one execution.
-// Results are the output of the same FINAL queries, so they are exact as of the
-// entry's age. A TTL of zero disables both caching and sharing.
+// queryCache keeps successful results of read-only ClickHouse queries and lets
+// concurrent callers with the same key share one execution.
+//
+// A result is fresh for ttl. After that, for up to maxStale, the last result is
+// still returned at once while one background refresh runs. Callers therefore
+// do not wait for a heavy scan once a key has a value. Results are the output of
+// the same FINAL queries, so they are exact as of their age. A ttl of zero
+// disables caching and sharing.
 type queryCache[V any] struct {
 	ttl      time.Duration
+	maxStale time.Duration
 	maxItems int
 	now      func() time.Time
 
@@ -27,8 +33,9 @@ type queryCache[V any] struct {
 }
 
 type cacheEntry[V any] struct {
-	value   V
-	expires time.Time
+	value V
+	fresh time.Time // until this instant the value is served without refresh
+	stale time.Time // until this instant the value may be served while refreshing
 }
 
 type sharedCall[V any] struct {
@@ -37,12 +44,16 @@ type sharedCall[V any] struct {
 	err   error
 }
 
-func newQueryCache[V any](ttl time.Duration, maxItems int) *queryCache[V] {
+func newQueryCache[V any](ttl, maxStale time.Duration, maxItems int) *queryCache[V] {
 	if maxItems <= 0 {
 		maxItems = 256
 	}
+	if maxStale < 0 {
+		maxStale = 0
+	}
 	return &queryCache[V]{
 		ttl:      ttl,
+		maxStale: maxStale,
 		maxItems: maxItems,
 		now:      time.Now,
 		items:    make(map[string]cacheEntry[V]),
@@ -50,18 +61,31 @@ func newQueryCache[V any](ttl time.Duration, maxItems int) *queryCache[V] {
 	}
 }
 
-// Do returns the cached value for key when it is fresh. Otherwise it runs fn once
-// for all concurrent callers with the same key. Errors are returned to the callers
-// that were waiting, and are never stored.
+// Do returns the cached value for key when it is fresh. A stale value is returned
+// at once while one background refresh runs. Without any value, the callers with
+// the same key share one execution. Errors are returned to the callers that were
+// waiting, and are never stored. A failed refresh keeps the previous value.
 func (c *queryCache[V]) Do(ctx context.Context, key string, fn func(context.Context) (V, error)) (V, error) {
 	if c.ttl <= 0 {
 		return fn(ctx)
 	}
 
 	c.mu.Lock()
-	if entry, ok := c.items[key]; ok && c.now().Before(entry.expires) {
-		c.mu.Unlock()
-		return entry.value, nil
+	if entry, ok := c.items[key]; ok {
+		now := c.now()
+		if now.Before(entry.fresh) {
+			c.mu.Unlock()
+			return entry.value, nil
+		}
+		if now.Before(entry.stale) {
+			if _, busy := c.calls[key]; !busy {
+				call := &sharedCall[V]{done: make(chan struct{})}
+				c.calls[key] = call
+				go c.run(ctx, key, call, fn)
+			}
+			c.mu.Unlock()
+			return entry.value, nil
+		}
 	}
 	if call, ok := c.calls[key]; ok {
 		c.mu.Unlock()
@@ -98,7 +122,7 @@ func (c *queryCache[V]) store(key string, value V) {
 	now := c.now()
 	if len(c.items) >= c.maxItems {
 		for k, entry := range c.items {
-			if !now.Before(entry.expires) {
+			if !now.Before(entry.stale) {
 				delete(c.items, k)
 			}
 		}
@@ -106,7 +130,11 @@ func (c *queryCache[V]) store(key string, value V) {
 	if len(c.items) >= c.maxItems {
 		c.items = make(map[string]cacheEntry[V])
 	}
-	c.items[key] = cacheEntry[V]{value: value, expires: now.Add(c.ttl)}
+	c.items[key] = cacheEntry[V]{
+		value: value,
+		fresh: now.Add(c.ttl),
+		stale: now.Add(c.ttl + c.maxStale),
+	}
 }
 
 func (c *queryCache[V]) wait(ctx context.Context, call *sharedCall[V]) (V, error) {

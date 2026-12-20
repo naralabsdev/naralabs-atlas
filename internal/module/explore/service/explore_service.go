@@ -20,6 +20,7 @@ type ExploreService struct {
 	recentCache   *queryCache[[]model.EventItem]
 	contractCache *queryCache[[]model.ContractItem]
 	listCache     *queryCache[model.PaginatedListResponse[model.ContractItem]]
+	headCache     *queryCache[uint32]
 	gate          *queryGate
 }
 
@@ -27,17 +28,34 @@ func NewExploreService(repo repository.ExploreRepository, stellarClient stellar.
 	return &ExploreService{repo: repo, stellar: stellarClient}
 }
 
-// WithQueryCache enables a short-lived cache and a concurrency limit for the
-// read queries that scan the events table with FINAL. The results are the same
-// queries' results, so they stay exact up to ttl old.
-func (s *ExploreService) WithQueryCache(ttl time.Duration, concurrency int) *ExploreService {
-	s.statsCache = newQueryCache[model.NetworkStats](ttl, 64)
-	s.eventsCache = newQueryCache[model.PaginatedListResponse[model.EventItem]](ttl, 256)
-	s.recentCache = newQueryCache[[]model.EventItem](ttl, 64)
-	s.contractCache = newQueryCache[[]model.ContractItem](ttl, 64)
-	s.listCache = newQueryCache[model.PaginatedListResponse[model.ContractItem]](ttl, 256)
+// WithQueryCache enables a cache and a concurrency limit for the read queries
+// that scan the events table with FINAL. A result is fresh for ttl, and may be
+// served stale for up to maxStale while one refresh runs in the background.
+func (s *ExploreService) WithQueryCache(ttl, maxStale time.Duration, concurrency int) *ExploreService {
+	s.statsCache = newQueryCache[model.NetworkStats](ttl, maxStale, 64)
+	s.eventsCache = newQueryCache[model.PaginatedListResponse[model.EventItem]](ttl, maxStale, 256)
+	s.recentCache = newQueryCache[[]model.EventItem](ttl, maxStale, 64)
+	s.contractCache = newQueryCache[[]model.ContractItem](ttl, maxStale, 64)
+	s.listCache = newQueryCache[model.PaginatedListResponse[model.ContractItem]](ttl, maxStale, 256)
+	s.headCache = newQueryCache[uint32](headCacheTTL, headCacheMaxStale, 1)
 	s.gate = newQueryGate(concurrency)
 	return s
+}
+
+// Chain head is read from RPC on every stats call without a cache. With the cache
+// on, it is shared for a few seconds, so lag is at most that much out of date.
+const (
+	headCacheTTL      = 5 * time.Second
+	headCacheMaxStale = 30 * time.Second
+)
+
+func (s *ExploreService) chainHead(ctx context.Context) (uint32, error) {
+	if s.headCache == nil {
+		return s.stellar.LatestLedger(ctx)
+	}
+	return s.headCache.Do(ctx, "head", func(ctx context.Context) (uint32, error) {
+		return s.stellar.LatestLedger(ctx)
+	})
 }
 
 func (s *ExploreService) GetStats(ctx context.Context, network string) (model.NetworkStats, error) {
@@ -45,7 +63,7 @@ func (s *ExploreService) GetStats(ctx context.Context, network string) (model.Ne
 	if err != nil {
 		return model.NetworkStats{}, err
 	}
-	if head, err := s.stellar.LatestLedger(ctx); err == nil && head > 0 {
+	if head, err := s.chainHead(ctx); err == nil && head > 0 {
 		h := uint64(head)
 		stats.ChainHeadLedger = &h
 		if stats.LastIngestedLedger <= h {

@@ -10,7 +10,7 @@ import (
 )
 
 func TestQueryCacheReturnsFreshValueWithoutQuerying(t *testing.T) {
-	c := newQueryCache[int](time.Minute, 10)
+	c := newQueryCache[int](time.Minute, 0, 10)
 	var calls atomic.Int32
 	fn := func(context.Context) (int, error) { calls.Add(1); return 7, nil }
 
@@ -27,7 +27,7 @@ func TestQueryCacheReturnsFreshValueWithoutQuerying(t *testing.T) {
 
 func TestQueryCacheExpiresAfterTTL(t *testing.T) {
 	now := time.Unix(1000, 0)
-	c := newQueryCache[int](10*time.Second, 10)
+	c := newQueryCache[int](10*time.Second, 0, 10)
 	c.now = func() time.Time { return now }
 	var calls atomic.Int32
 	fn := func(context.Context) (int, error) { return int(calls.Add(1)), nil }
@@ -46,7 +46,7 @@ func TestQueryCacheExpiresAfterTTL(t *testing.T) {
 }
 
 func TestQueryCacheDoesNotStoreErrors(t *testing.T) {
-	c := newQueryCache[int](time.Minute, 10)
+	c := newQueryCache[int](time.Minute, 0, 10)
 	var calls atomic.Int32
 	boom := errors.New("clickhouse down")
 	fn := func(context.Context) (int, error) {
@@ -66,7 +66,7 @@ func TestQueryCacheDoesNotStoreErrors(t *testing.T) {
 }
 
 func TestQueryCacheSharesConcurrentExecution(t *testing.T) {
-	c := newQueryCache[int](time.Minute, 10)
+	c := newQueryCache[int](time.Minute, 0, 10)
 	var calls atomic.Int32
 	release := make(chan struct{})
 	fn := func(context.Context) (int, error) {
@@ -100,7 +100,7 @@ func TestQueryCacheSharesConcurrentExecution(t *testing.T) {
 }
 
 func TestQueryCacheCallerCancelDoesNotCancelSharedQuery(t *testing.T) {
-	c := newQueryCache[int](time.Minute, 10)
+	c := newQueryCache[int](time.Minute, 0, 10)
 	release := make(chan struct{})
 	fn := func(ctx context.Context) (int, error) {
 		<-release
@@ -127,7 +127,7 @@ func TestQueryCacheCallerCancelDoesNotCancelSharedQuery(t *testing.T) {
 }
 
 func TestQueryCacheDisabledWhenTTLZero(t *testing.T) {
-	c := newQueryCache[int](0, 10)
+	c := newQueryCache[int](0, 0, 10)
 	var calls atomic.Int32
 	fn := func(context.Context) (int, error) { return int(calls.Add(1)), nil }
 
@@ -140,7 +140,7 @@ func TestQueryCacheDisabledWhenTTLZero(t *testing.T) {
 }
 
 func TestQueryCacheStaysBounded(t *testing.T) {
-	c := newQueryCache[int](time.Minute, 4)
+	c := newQueryCache[int](time.Minute, 0, 4)
 	for i := 0; i < 50; i++ {
 		key := string(rune('a'+i%26)) + string(rune('A'+i/26))
 		c.Do(context.Background(), key, func(context.Context) (int, error) { return i, nil })
@@ -193,5 +193,78 @@ func TestQueryGateTimesOutWhileQueued(t *testing.T) {
 	close(hold)
 	if !errors.Is(err, errQueryGateTimeout) || !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("queued call err = %v, want queue timeout wrapping deadline", err)
+	}
+}
+
+func TestQueryCacheServesStaleWhileRefreshing(t *testing.T) {
+	now := time.Unix(1000, 0)
+	c := newQueryCache[int](10*time.Second, time.Minute, 10)
+	c.now = func() time.Time { return now }
+	var calls atomic.Int32
+	fn := func(context.Context) (int, error) { return int(calls.Add(1)), nil }
+
+	if v, _ := c.Do(context.Background(), "k", fn); v != 1 {
+		t.Fatalf("first value = %d, want 1", v)
+	}
+	now = now.Add(30 * time.Second) // past ttl, inside maxStale
+
+	// The stale value comes back at once, and one refresh runs in the background.
+	if v, err := c.Do(context.Background(), "k", fn); err != nil || v != 1 {
+		t.Fatalf("stale call = (%d, %v), want cached (1, nil)", v, err)
+	}
+	waitFor(t, func() bool { return calls.Load() == 2 })
+	waitFor(t, func() bool { c.mu.Lock(); defer c.mu.Unlock(); return len(c.calls) == 0 })
+
+	// The refreshed value is now fresh.
+	if v, _ := c.Do(context.Background(), "k", fn); v != 2 {
+		t.Fatalf("after refresh = %d, want 2", v)
+	}
+}
+
+func TestQueryCacheStaleRefreshFailureKeepsValue(t *testing.T) {
+	now := time.Unix(1000, 0)
+	c := newQueryCache[int](10*time.Second, time.Minute, 10)
+	c.now = func() time.Time { return now }
+	var calls atomic.Int32
+	fn := func(context.Context) (int, error) {
+		if calls.Add(1) == 1 {
+			return 5, nil
+		}
+		return 0, errors.New("clickhouse busy")
+	}
+
+	c.Do(context.Background(), "k", fn)
+	now = now.Add(30 * time.Second)
+	c.Do(context.Background(), "k", fn) // starts a failing refresh
+	waitFor(t, func() bool { return calls.Load() == 2 })
+	waitFor(t, func() bool { c.mu.Lock(); defer c.mu.Unlock(); return len(c.calls) == 0 })
+
+	if v, err := c.Do(context.Background(), "k", fn); err != nil || v != 5 {
+		t.Fatalf("after failed refresh = (%d, %v), want previous (5, nil)", v, err)
+	}
+}
+
+func TestQueryCacheDropsValueAfterMaxStale(t *testing.T) {
+	now := time.Unix(1000, 0)
+	c := newQueryCache[int](10*time.Second, time.Minute, 10)
+	c.now = func() time.Time { return now }
+	var calls atomic.Int32
+	fn := func(context.Context) (int, error) { return int(calls.Add(1)), nil }
+
+	c.Do(context.Background(), "k", fn)
+	now = now.Add(2 * time.Minute) // past ttl + maxStale
+	if v, _ := c.Do(context.Background(), "k", fn); v != 2 {
+		t.Fatalf("value after maxStale = %d, want a blocking refresh (2)", v)
+	}
+}
+
+func waitFor(t *testing.T, cond func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Second)
+	for !cond() {
+		if time.Now().After(deadline) {
+			t.Fatal("condition not reached in time")
+		}
+		time.Sleep(time.Millisecond)
 	}
 }

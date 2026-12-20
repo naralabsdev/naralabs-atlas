@@ -71,7 +71,7 @@ func Run(ctx context.Context) error {
 	}
 
 	repo := repository.NewExploreRepository(chConn, pg)
-	svc := service.NewExploreService(repo, stellarClient).WithQueryCache(cfg.Explore.CacheTTL, cfg.Explore.QueryConcurrency)
+	svc := service.NewExploreService(repo, stellarClient).WithQueryCache(cfg.Explore.CacheTTL, cfg.Explore.CacheMaxStale, cfg.Explore.QueryConcurrency)
 
 	authRepo := authrepo.NewAuthRepository(pg)
 	tokenRepo := authrepo.NewPublishTokenRepository(pg)

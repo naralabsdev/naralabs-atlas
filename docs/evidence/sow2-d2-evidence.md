@@ -40,7 +40,7 @@ Run on 2026-12-17 (local stack, testnet). Full output: [sow2-d2-demo-output.txt]
 - **After the schema change** (step 6): `schema_version` 2, `decoded_fields` `{"fee_amount": "-4815"}`.
 - **Rollback** (step 7): v2 removed, v1 set back to published, replay again. `schema_version` 1, `decoded_fields` `{"amount": "-4815"}`.
 
-The replay event count printed in the log differs between runs (110, then 165) for the same ledger. The likely cause is duplicate rows that ClickHouse has not merged yet (runbook §9). This was not checked further.
+The replay event count printed in the log differs between runs (110, then 165) for the same ledger. That number is the count of events sent to the upsert in that run (`replay_service.go`), not the number of stored rows. Checked on 2026-12-20 on the local stack: ledger 6296396 holds 115 rows, with no duplicate keys on `(network, contract_id, ledger, id)`, and `FINAL` returns the same 115. Replay is therefore idempotent for this ledger. Why the sent count differs between runs was not determined.
 
 ## 4. Verification beyond the demo
 
@@ -80,4 +80,4 @@ The replay event count printed in the log differs between runs (110, then 165) f
 ## 8. Open items
 
 1. None for the SOW targets. Production watch scope can be set later through `WATCHED_CONTRACTS` and `WATCHED_EVENTS` in the VPS `.env` when an operator decides it.
-2. Commit the code, the runbook, this evidence doc, and the demo output after the owner asks for a commit.
+2. The D2 code, runbook, and evidence docs are committed. The VPS compose file matches the repository at `ea73e07` (checked 2026-12-20).

@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -243,7 +245,35 @@ func (r *ExploreRepositoryImpl) ListActiveContracts(ctx context.Context, network
 }
 
 func (r *ExploreRepositoryImpl) GetEventByID(ctx context.Context, network, id string) (model.EventDetail, error) {
-	row := r.ch.QueryRow(ctx, `
+	// An event id starts with its TOID, whose high 32 bits are the ledger. Adding
+	// the ledger lets ClickHouse skip granules through the ledger index. The same
+	// id always has the same ledger, so this never drops a version of the event.
+	// If the hinted query finds nothing, the query runs again without the hint,
+	// so a wrong hint cannot hide an event.
+	if ledger, ok := eventLedgerFromID(id); ok {
+		detail, err := r.getEventByID(ctx, network, id, &ledger)
+		if err == nil {
+			return detail, nil
+		}
+		if !errors.Is(err, ErrEventNotFound) {
+			return model.EventDetail{}, err
+		}
+	}
+	return r.getEventByID(ctx, network, id, nil)
+}
+
+func (r *ExploreRepositoryImpl) getEventByID(
+	ctx context.Context,
+	network, id string,
+	ledger *uint32,
+) (model.EventDetail, error) {
+	ledgerClause := ""
+	args := []any{network, id}
+	if ledger != nil {
+		ledgerClause = " AND ledger = ?"
+		args = []any{network, *ledger, id}
+	}
+	row := r.ch.QueryRow(ctx, fmt.Sprintf(`
 		SELECT
 			id,
 			network,
@@ -262,10 +292,10 @@ func (r *ExploreRepositoryImpl) GetEventByID(ctx context.Context, network, id st
 			decoded_fields_json,
 			ingested_at
 		FROM events FINAL
-		WHERE network = ? AND id = ?
+		WHERE network = ?%s AND id = ?
 		ORDER BY ingested_at DESC
 		LIMIT 1
-	`, network, id)
+	`, ledgerClause), args...)
 
 	var detail model.EventDetail
 	var topicsJSON, valueJSON string
@@ -440,4 +470,21 @@ func eventKindFromCode(code uint32) string {
 
 func isEmptyScan(err error) bool {
 	return err != nil && (errors.Is(err, pgx.ErrNoRows) || err.Error() == "sql: no rows in result set")
+}
+
+// eventLedgerFromID returns the ledger encoded in an event id ("<TOID>-<index>").
+func eventLedgerFromID(id string) (uint32, bool) {
+	dash := strings.IndexByte(id, '-')
+	if dash <= 0 {
+		return 0, false
+	}
+	toid, err := strconv.ParseUint(id[:dash], 10, 64)
+	if err != nil {
+		return 0, false
+	}
+	ledger := toid >> 32
+	if ledger == 0 || ledger > math.MaxUint32 {
+		return 0, false
+	}
+	return uint32(ledger), true
 }

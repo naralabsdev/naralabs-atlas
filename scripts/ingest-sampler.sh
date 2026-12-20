@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Sample indexer health over time for SOW 2 D1 evidence ("ingest runs for the sprint").
 # Appends one CSV row per interval to OUT_FILE. Safe to stop and restart: it appends.
+# health column: ok = stats answered; stats_down = process up but stats failed; down = process not answering.
 #
 # Usage:
 #   nohup ./scripts/ingest-sampler.sh > /dev/null 2>&1 &
@@ -33,6 +34,12 @@ try:
     print(",".join(str(x) for x in [d["last_ingested_ledger"], d.get("chain_head_ledger",""), d.get("ingest_lag_ledgers",""), d["total_events"]]))
 except Exception:
     print(",,,")' 2>/dev/null)"
+  # A sample is "ok" only when the stats call returned usable numbers. If the
+  # process answers /health but the stats call fails (for example ClickHouse is
+  # down), record "stats_down" so the gap is visible, not an empty "ok" row.
+  if [[ "$HEALTH" == "ok" && ( "$ROW" == ",,," || -z "$ROW" ) ]]; then
+    HEALTH="stats_down"
+  fi
   echo "${NOW},${HEALTH:-down},${ROW},${DECODED}" >> "$OUT_FILE"
   sleep "$INTERVAL"
 done

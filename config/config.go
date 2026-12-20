@@ -126,6 +126,7 @@ type Config struct {
 	Auth       AuthConfig
 	Realtime   RealtimeConfig
 	Playground PlaygroundConfig
+	Explore    ExploreConfig
 }
 
 var (
@@ -253,6 +254,14 @@ func (c *Config) WatchedContractIDs() []string {
 // WatchedEventNames returns the event names to keep, or nil when all events are kept.
 func (c *Config) WatchedEventNames() []string {
 	return parseCSV(c.Ingest.WatchedEvents)
+}
+
+// ExploreConfig controls caching and concurrency for read API queries that scan the events table.
+type ExploreConfig struct {
+	// CacheTTL bounds how old a cached stats or list result can be. 0 disables the cache.
+	CacheTTL time.Duration `env:"EXPLORE_CACHE_TTL" env-default:"10s"`
+	// QueryConcurrency is the number of heavy read queries that may run at once.
+	QueryConcurrency int `env:"EXPLORE_QUERY_CONCURRENCY" env-default:"3"`
 }
 
 // MaxWatchedEventNames is the RPC limit on topic filters per request.

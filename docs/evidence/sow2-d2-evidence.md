@@ -2,7 +2,7 @@
 
 Written for: Instawards ambassador reviewer checking SOW 2 Deliverable 2.
 
-Status (2026-12-17): implemented and demonstrated on the local stack (testnet). Production (VPS) deployment waits until the Deliverable 1 sprint window ends (2026-12-19 15:15 UTC), so the running VPS is not changed during the D1 evidence window.
+Status (2026-12-20): done against the SOW 2 targets. Implemented and demonstrated on the local stack (testnet, `scripts/watch-replay-demo.sh`, 2026-12-17). The SOW does not require production deployment for D2. The D2 code is deployed to the VPS (2026-12-20, 03:24 UTC, see `sow2-d1-evidence.md` section 6). `WATCHED_CONTRACTS` and `WATCHED_EVENTS` are empty on the VPS, so production ingest scope is unchanged. The watch and schema-change demo was run on the local stack only. It was not repeated on production, because it temporarily archives and republishes a production schema and changes the ingest scope.
 
 ## 1. Deliverable requirements and evidence
 
@@ -75,9 +75,9 @@ The replay event count printed in the log differs between runs (110, then 165) f
 - Event name filters apply to the first topic only (the event symbol). Filters on later topics or on event data are not supported.
 - A watch change applies to new ingest only. Events already stored outside the new scope stay in storage.
 - A schema update needs the old version archived first (one published verified schema per event name).
-- The VPS runs the previous code until it is deployed after the D1 sprint window.
+- The VPS runs the D2 code since 2026-12-20 03:24 UTC.
 
 ## 8. Open items
 
-1. Deploy to the VPS after 2026-12-19 15:15 UTC, merging the `docker-compose.yml` change, then rerun the demo there if the owner wants production evidence.
+1. None for the SOW targets. Production watch scope can be set later through `WATCHED_CONTRACTS` and `WATCHED_EVENTS` in the VPS `.env` when an operator decides it.
 2. Commit the code, the runbook, this evidence doc, and the demo output after the owner asks for a commit.

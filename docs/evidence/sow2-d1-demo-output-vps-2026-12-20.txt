@@ -1,0 +1,42 @@
+
+== 1. Health ==
+{"$schema":"http://127.0.0.1:10000/schemas/HealthOutputBody.json","status":"ok"}
+
+
+== 2. Operator stats (ingest lag, last indexed ledger) ==
+total_events:         61419100
+last_ingested_ledger: 6342716
+chain_head_ledger:    6342717
+ingest_lag_ledgers:   1
+last_indexed_at:      2026-12-20T03:27:17.664189Z
+
+== 3. Paginated events API with decode status (decoded) ==
+total decoded: 7509422 page: 1 page_size: 3
+  6342718 transfer decoded | transfer: amount=857604000
+  6342718 transfer decoded | transfer: amount=856436000
+  6342718 rested decoded | rested (market_index=0)
+
+== 4. Paginated events API with decode status (raw) ==
+total raw: 53910278 page: 1 page_size: 3
+  6342723 fee raw | Network fee −0.0000988 XLM
+  6342723 fee raw | Network fee −0.0006572 XLM
+  6342723 fee raw | Network fee −0.0083309 XLM
+
+== 5. Pagination: page 2 differs from page 1 ==
+page1 first id: 0027241813622386688-0000000019
+page2 first id: 0027241839392190464-0000000009
+OK: pages differ
+
+== 6. Backfill CLI over defined range 6342687-6342712 ==
+./.env: line 76: syntax error near unexpected token `newline'
+{"time":"2026-12-20T03:29:16.223208112Z","level":"INFO","msg":"backfill completed","network":"testnet","from_ledger":6342687,"to_ledger":6342712}
+
+== 7. Replay CLI over the same range (re-decode stored events) ==
+./.env: line 76: syntax error near unexpected token `newline'
+{"time":"2026-12-20T03:29:17.532792877Z","level":"INFO","msg":"decoder replay completed","network":"testnet","from_ledger":6342687,"to_ledger":6342712,"events":3005,"semantic":true,"scval_failures":0}
+
+== 8. Events in the demo range after backfill and replay ==
+total_events: 61420845 | ingest_lag_ledgers: 1
+
+DONE: indexer demo finished.
+exit=0

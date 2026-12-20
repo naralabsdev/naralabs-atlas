@@ -1,0 +1,39 @@
+
+== 1. Health ==
+{"$schema":"http://127.0.0.1:8080/schemas/HealthOutputBody.json","status":"ok"}
+
+
+== 2. Operator stats (ingest lag, last indexed ledger) ==
+total_events:         9002344
+last_ingested_ledger: 6325653
+chain_head_ledger:    6342306
+ingest_lag_ledgers:   16653
+last_indexed_at:      2026-12-20T09:52:59.822967+07:00
+
+== 3. Paginated events API with decode status (decoded) ==
+total decoded: 5970916 page: 1 page_size: 3
+  6325414 fee decoded | fee: amount=-9962188
+  6325414 fee decoded | fee: amount=-4805
+  6325414 fee decoded | fee: amount=-5487
+
+== 4. Paginated events API with decode status (raw) ==
+total raw: 3031428 page: 1 page_size: 3
+  6325493 deposit_collateral raw | Deposit Collateral · 2 values
+  6325493 deposit_liquidity raw | Deposit Liquidity · 2 values
+  6325493 mint raw | Mint 30130.7751067 XLM
+
+== 5. Pagination: page 2 differs from page 1 ==
+page1 first id: 0027167978839617536-0000000000
+page2 first id: 0027168167818166272-0000000012
+OK: pages differ
+
+== 6. Backfill CLI over defined range 6342276-6342301 ==
+{"time":"2026-12-20T09:53:35.380848418+07:00","level":"INFO","msg":"backfill completed","network":"testnet","from_ledger":6342276,"to_ledger":6342301}
+
+== 7. Replay CLI over the same range (re-decode stored events) ==
+{"time":"2026-12-20T09:53:35.791253666+07:00","level":"INFO","msg":"decoder replay completed","network":"testnet","from_ledger":6342276,"to_ledger":6342301,"events":2013,"semantic":true,"scval_failures":0}
+
+== 8. Events in the demo range after backfill and replay ==
+total_events: 9002344 | ingest_lag_ledgers: 16658
+
+DONE: indexer demo finished.

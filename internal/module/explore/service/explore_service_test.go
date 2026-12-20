@@ -4,22 +4,28 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/naralabs/naralabs-atlas/internal/client/stellar"
 	"github.com/naralabs/naralabs-atlas/internal/module/explore/model"
 )
 
 type fakeExploreRepo struct {
-	stats     model.NetworkStats
-	statsErr  error
-	events    []model.EventItem
-	eventsErr error
-	contracts []model.ContractItem
+	cursorLedger uint64
+	stats        model.NetworkStats
+	statsErr     error
+	events       []model.EventItem
+	eventsErr    error
+	contracts    []model.ContractItem
 	contractsErr error
-	event     model.EventDetail
-	eventErr  error
-	contract  model.ContractDetail
-	contractErr error
+	event        model.EventDetail
+	eventErr     error
+	contract     model.ContractDetail
+	contractErr  error
+}
+
+func (f *fakeExploreRepo) IngestCursor(_ context.Context, _ string) (uint64, *time.Time, error) {
+	return f.cursorLedger, nil, nil
 }
 
 func (f *fakeExploreRepo) GetStats(_ context.Context, network string) (model.NetworkStats, error) {

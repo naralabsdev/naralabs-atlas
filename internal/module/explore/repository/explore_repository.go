@@ -23,6 +23,8 @@ var ErrContractNotFound = errors.New("contract not found")
 
 type ExploreRepository interface {
 	GetStats(ctx context.Context, network string) (model.NetworkStats, error)
+	// IngestCursor returns the ingest cursor. It is read live and never cached.
+	IngestCursor(ctx context.Context, network string) (uint64, *time.Time, error)
 	ListRecentEvents(ctx context.Context, network string, limit int) ([]model.EventItem, error)
 	ListActiveContracts(ctx context.Context, network string, limit int) ([]model.ContractItem, error)
 	ListEvents(
@@ -54,7 +56,22 @@ type ExploreRepositoryImpl struct {
 }
 
 func NewExploreRepository(ch clickhouse.Conn, pg *pgxpool.Pool) ExploreRepository {
-	return &ExploreRepositoryImpl{ch: ch, pg: pg, now: time.Now}
+	return &ExploreRepositoryImpl{ch: readConn{Conn: ch}, pg: pg, now: time.Now}
+}
+
+// IngestCursor reads the last ledger the worker has committed, from Postgres.
+// Zero means no cursor row exists yet.
+func (r *ExploreRepositoryImpl) IngestCursor(ctx context.Context, network string) (uint64, *time.Time, error) {
+	var ledger uint64
+	var updatedAt time.Time
+	err := r.pg.QueryRow(ctx, `SELECT last_ledger, updated_at FROM ingest_state WHERE network = $1`, network).Scan(&ledger, &updatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, nil, nil
+	}
+	if err != nil {
+		return 0, nil, fmt.Errorf("load ingest cursor: %w", err)
+	}
+	return ledger, &updatedAt, nil
 }
 
 func (r *ExploreRepositoryImpl) GetStats(ctx context.Context, network string) (model.NetworkStats, error) {

@@ -263,7 +263,7 @@ type ExploreConfig struct {
 	// CacheMaxStale is how long a result may still be served while it refreshes in the background.
 	CacheMaxStale time.Duration `env:"EXPLORE_CACHE_MAX_STALE" env-default:"10m"`
 	// QueryConcurrency is the number of heavy read queries that may run at once.
-	QueryConcurrency int `env:"EXPLORE_QUERY_CONCURRENCY" env-default:"3"`
+	QueryConcurrency int `env:"EXPLORE_QUERY_CONCURRENCY" env-default:"2"`
 }
 
 // MaxWatchedEventNames is the RPC limit on topic filters per request.

@@ -63,13 +63,22 @@ func (s *ExploreService) GetStats(ctx context.Context, network string) (model.Ne
 	if err != nil {
 		return model.NetworkStats{}, err
 	}
+	// The ingest cursor is read live. Only the event aggregates above are cached,
+	// so last_ingested_ledger and lag are not out of date by the cache age.
+	if ledger, at, err := s.repo.IngestCursor(ctx, network); err == nil && ledger > 0 {
+		stats.LastIngestedLedger = ledger
+		stats.LastIndexedAt = at
+	}
 	if head, err := s.chainHead(ctx); err == nil && head > 0 {
 		h := uint64(head)
 		stats.ChainHeadLedger = &h
+		// The head may be up to a few seconds older than the live cursor. Then the
+		// worker is not behind, so the lag is zero.
+		var lag uint64
 		if stats.LastIngestedLedger <= h {
-			lag := h - stats.LastIngestedLedger
-			stats.IngestLagLedgers = &lag
+			lag = h - stats.LastIngestedLedger
 		}
+		stats.IngestLagLedgers = &lag
 	}
 	return stats, nil
 }

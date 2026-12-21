@@ -2,7 +2,7 @@
 
 Written for: Instawards ambassador reviewer checking SOW 2 Deliverable 3.
 
-**Status (2026-12-20): done on the local stack.** The code, tests, demo, and docs are in the repository. The demo passed on the local stack, with a receiver on the Docker host. D3 is not yet deployed to the VPS, and no live receiver outside the local machine has been used. See section 6.
+**Status (2026-12-20): done on the local stack.** The code, tests, demo, and docs are in the repository. The demo passed on the local stack, with a receiver on the Docker host. The D3 code was deployed to the VPS on 2026-12-20 (commit `32dbfad`, from a git bundle), with no webhook registrations there. No live delivery has been run on the VPS, and no receiver outside the local machine has been used. The SOW accepts staged delivery. See section 6.
 
 ## 1. Deliverable requirements and evidence
 
@@ -81,7 +81,7 @@ These were found by running the demo or the Postgres tests. Each was fixed befor
 
 ## 6. Open items
 
-1. **VPS.** The code is not deployed to the VPS. Deploying runs the migration `010_webhooks` and starts the dispatcher, with no registrations to send to. A live demo on the VPS needs a receiver the VPS can reach over HTTPS. The local demo uses a private receiver, which the VPS must not allow by default.
+1. **VPS.** The code is deployed and migration `010_webhooks` has run. No webhook registration exists on the VPS, and no live delivery has been run there. A live demo needs a receiver the VPS can reach over HTTPS. The local demo uses a private receiver, which the VPS must not allow by default.
 2. **Secrets in plain text.** The signing secret is stored in `webhook_endpoints.secret`. Encrypting it at rest is needed before a wider release. Documented in `docs/webhooks.md`.
 3. **No redeliver call and no retention policy** for the delivery log. Both are documented.
-4. **Screenshots.** The SOW lists screenshots as optional evidence. The evidence here is the terminal output and the saved demo file.
+4. **Screenshots.** The SOW lists screenshots as an evidence type. They are in the completion report, not in this repository: the Postman steps (create, list, pause, delete), the delivery log, the receiver payload, and the read API view of the same event.

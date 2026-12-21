@@ -2,7 +2,7 @@
 
 Written for: Instawards ambassador reviewer checking SOW 2 Deliverable 3.
 
-**Status (2026-12-20): done on the local stack.** The code, tests, demo, and docs are in the repository. The demo passed on the local stack, with a receiver on the Docker host. The D3 code was deployed to the VPS on 2026-12-20 (commit `32dbfad`, from a git bundle), with no webhook registrations there. No live delivery has been run on the VPS, and no receiver outside the local machine has been used. The SOW accepts staged delivery. See section 6.
+**Status (2026-12-20): done on the local stack.** The code, tests, demo, and docs are in the repository. The demo passed on the local stack, with a receiver on the Docker host. On 2026-12-21, a test over public HTTPS delivered 2,500 signed decoded events from the local stack to a receiver on the laptop, through a temporary Cloudflare quick tunnel (see section 6, item 1). The D3 code was deployed to the VPS on 2026-12-20 (commit `32dbfad`, from a git bundle), with no webhook registrations there. No live delivery has been run on the VPS. The SOW accepts staged delivery. See section 6.
 
 ## 1. Deliverable requirements and evidence
 
@@ -82,6 +82,7 @@ These were found by running the demo or the Postgres tests. Each was fixed befor
 ## 6. Open items
 
 1. **VPS.** The code is deployed and migration `010_webhooks` has run. No webhook registration exists on the VPS, and no live delivery has been run there. A live demo needs a receiver the VPS can reach over HTTPS. The local demo uses a private receiver, which the VPS must not allow by default.
+   **Public HTTPS (Week 3 test, 2026-12-21).** The local stack delivered to an HTTPS URL on the public internet: a Cloudflare quick tunnel (`cloudflared` 2026.12.2) exposed a receiver on the laptop at `127.0.0.1:9101`. The endpoint was registered with `https://` through the API, with default settings (`WEBHOOK_ALLOW_HTTP=false`, `WEBHOOK_ALLOW_PRIVATE_TARGETS=false`). 2,500 decoded events for one busy testnet contract were delivered with HTTP 2xx and `X-Naralabs-Signature` headers. Deliveries were still pending when the endpoint was removed. The tunnel passes payloads through Cloudflare, so the test used public testnet data only. The endpoint and tunnel were then removed. Two older endpoints that pointed at a private receiver were paused because they flooded the dispatcher with retries.
 2. **Secrets in plain text.** The signing secret is stored in `webhook_endpoints.secret`. Encrypting it at rest is needed before a wider release. Documented in `docs/webhooks.md`.
 3. **No redeliver call and no retention policy** for the delivery log. Both are documented.
 4. **Screenshots.** The SOW lists screenshots as an evidence type. They are in the completion report, not in this repository: the Postman steps (create, list, pause, delete), the delivery log, the receiver payload, and the read API view of the same event.

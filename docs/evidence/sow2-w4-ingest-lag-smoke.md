@@ -29,8 +29,8 @@ Lag is `chain_head_ledger - last_ingested_ledger` from `GET /v1/stats`. The API 
 Lag stayed at 0 to 2 ledgers in every sample that has a value outside the stop. This meets the close criterion set on 2026-12-20: lag at or below 2 throughout the window, except the recorded gaps.
 
 Two points that the reader should know:
-- **Sample gap not listed in `sow2-d1-evidence.md`.** The VPS file has no samples from 2026-12-18 08:19 to 09:56 UTC (about 97 minutes). This starts before the ClickHouse stop at 09:51 UTC. The cause is not recorded in the repository.
-- **Sampling interval.** Most rows are about 336 seconds apart (about 5.6 minutes). The evidence doc says the sampler runs every 10 minutes. The file is the record used here.
+- **Sample gap.** The VPS file has no samples from 2026-12-18 08:19 to 09:56 UTC (about 97 minutes). This starts before the ClickHouse stop at 09:51 UTC. The cause is not recorded. The gap is now listed in `sow2-d1-evidence.md`, section 7.
+- **Sampling interval.** Most rows are about 336 seconds apart (about 5.6 minutes). A cron job checks the sampler every 10 minutes, but the samples themselves come from the loop's 300 s sleep plus request time. `sow2-d1-evidence.md` section 5 has been corrected to match.
 
 ## 4. Laptop record (secondary)
 

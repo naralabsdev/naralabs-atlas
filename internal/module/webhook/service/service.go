@@ -167,6 +167,9 @@ func (s *Service) Get(ctx context.Context, authorization, id string) (model.Endp
 	if err != nil {
 		return model.Endpoint{}, err
 	}
+	if !validID(id) {
+		return model.Endpoint{}, ErrNotFound
+	}
 	e, err := s.repo.GetEndpoint(ctx, userID, id)
 	return e, mapRepoErr(err)
 }
@@ -177,6 +180,10 @@ func (s *Service) Update(
 	userID, err := s.authenticate(ctx, authorization)
 	if err != nil {
 		return model.Endpoint{}, err
+	}
+
+	if !validID(id) {
+		return model.Endpoint{}, ErrNotFound
 	}
 
 	// Validate only the fields being changed, against the current row.
@@ -211,6 +218,9 @@ func (s *Service) Delete(ctx context.Context, authorization, id string) error {
 	if err != nil {
 		return err
 	}
+	if !validID(id) {
+		return ErrNotFound
+	}
 	return mapRepoErr(s.repo.DeleteEndpoint(ctx, userID, id))
 }
 
@@ -221,11 +231,23 @@ func (s *Service) ListDeliveries(
 	if err != nil {
 		return nil, err
 	}
+	if !validID(endpointID) {
+		return nil, ErrNotFound
+	}
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
 	rows, err := s.repo.ListDeliveries(ctx, userID, endpointID, limit)
 	return rows, mapRepoErr(err)
+}
+
+// uuidPattern matches the canonical 8-4-4-4-12 form that Postgres stores ids in.
+var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
+// validID reports whether id can be an endpoint id. A malformed id is treated
+// as not found, so Postgres never sees it (it would fail with a 500).
+func validID(id string) bool {
+	return uuidPattern.MatchString(id)
 }
 
 func mapRepoErr(err error) error {

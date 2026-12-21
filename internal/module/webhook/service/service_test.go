@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -52,7 +53,8 @@ func (f *fakeRepo) CountEndpoints(_ context.Context, userID string) (int, error)
 }
 
 func (f *fakeRepo) InsertEndpoint(_ context.Context, e model.Endpoint) (model.Endpoint, error) {
-	e.ID = "ep-" + string(rune('a'+len(f.endpoints)))
+	// Ids must be canonical UUIDs, as the service rejects anything else as not found.
+	e.ID = fmt.Sprintf("00000000-0000-4000-8000-%012d", len(f.endpoints)+1)
 	f.endpoints = append(f.endpoints, e)
 	return e, nil
 }

@@ -17,6 +17,7 @@ type ExploreService struct {
 	// Set by WithQueryCache. Without it, every call runs its query directly.
 	statsCache    *queryCache[model.NetworkStats]
 	eventsCache   *queryCache[model.PaginatedListResponse[model.EventItem]]
+	cursorCache   *queryCache[model.EventsCursorPage]
 	recentCache   *queryCache[[]model.EventItem]
 	contractCache *queryCache[[]model.ContractItem]
 	listCache     *queryCache[model.PaginatedListResponse[model.ContractItem]]
@@ -34,6 +35,7 @@ func NewExploreService(repo repository.ExploreRepository, stellarClient stellar.
 func (s *ExploreService) WithQueryCache(ttl, maxStale time.Duration, concurrency int) *ExploreService {
 	s.statsCache = newQueryCache[model.NetworkStats](ttl, maxStale, 64)
 	s.eventsCache = newQueryCache[model.PaginatedListResponse[model.EventItem]](ttl, maxStale, 256)
+	s.cursorCache = newQueryCache[model.EventsCursorPage](ttl, maxStale, 256)
 	s.recentCache = newQueryCache[[]model.EventItem](ttl, maxStale, 64)
 	s.contractCache = newQueryCache[[]model.ContractItem](ttl, maxStale, 64)
 	s.listCache = newQueryCache[model.PaginatedListResponse[model.ContractItem]](ttl, maxStale, 256)
@@ -120,6 +122,34 @@ func (s *ExploreService) ListEvents(
 	return s.eventsCache.Do(ctx, key, func(ctx context.Context) (model.PaginatedListResponse[model.EventItem], error) {
 		return runGated(ctx, s.gate, func(ctx context.Context) (model.PaginatedListResponse[model.EventItem], error) {
 			return s.repo.ListEvents(ctx, network, page, pageSize, search, eventType, decodeStatus)
+		})
+	})
+}
+
+// ListEventsCursor decodes the cursor before the cache lookup, so an invalid
+// token fails without a query and is never cached.
+func (s *ExploreService) ListEventsCursor(
+	ctx context.Context,
+	network string,
+	cursor string,
+	pageSize int,
+	search, eventType, decodeStatus string,
+) (model.EventsCursorPage, error) {
+	var after *model.EventCursor
+	if cursor != "" {
+		c, err := model.DecodeEventCursor(cursor)
+		if err != nil {
+			return model.EventsCursorPage{}, err
+		}
+		after = &c
+	}
+	if s.cursorCache == nil {
+		return s.repo.ListEventsCursor(ctx, network, after, pageSize, search, eventType, decodeStatus)
+	}
+	key := fmt.Sprintf("events-cursor|%s|%s|%d|%s|%s|%s", network, cursor, pageSize, search, eventType, decodeStatus)
+	return s.cursorCache.Do(ctx, key, func(ctx context.Context) (model.EventsCursorPage, error) {
+		return runGated(ctx, s.gate, func(ctx context.Context) (model.EventsCursorPage, error) {
+			return s.repo.ListEventsCursor(ctx, network, after, pageSize, search, eventType, decodeStatus)
 		})
 	})
 }

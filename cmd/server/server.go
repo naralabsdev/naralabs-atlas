@@ -180,10 +180,6 @@ func Run(ctx context.Context) error {
 		WriteTimeout: cfg.HTTP.WriteTimeout,
 	}
 
-	if cfg.Explore.CacheTTL > 0 {
-		go warmExploreCache(ctx, svc, cfg.Stellar.Network, log)
-	}
-
 	errCh := make(chan error, 1)
 	go func() {
 		log.Info("http server listening", "addr", cfg.HTTP.Addr)

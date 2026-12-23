@@ -86,6 +86,15 @@ func RegisterExploreRoutes(api huma.API, h *handler.ExploreHandler) {
 	}, h.HandleRecentEvents)
 
 	huma.Register(api, huma.Operation{
+		OperationID: "list-events-cursor",
+		Method:      http.MethodGet,
+		Path:        base + "/events/cursor",
+		Summary:     "Recent events (cursor)",
+		Description: "Paginated list of recent events by opaque cursor. Does not return a total; use next_cursor to fetch the next page.",
+		Tags:        []string{"explore"},
+	}, h.HandleEventsCursor)
+
+	huma.Register(api, huma.Operation{
 		OperationID: "get-event",
 		Method:      http.MethodGet,
 		Path:        base + "/events/{id}",

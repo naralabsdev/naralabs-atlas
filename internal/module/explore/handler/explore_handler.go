@@ -6,6 +6,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	explore "github.com/naralabs/naralabs-atlas/internal/module/explore"
+	"github.com/naralabs/naralabs-atlas/internal/module/explore/model"
 	"github.com/naralabs/naralabs-atlas/internal/module/explore/repository"
 )
 
@@ -57,6 +58,28 @@ func (h *ExploreHandler) HandleRecentEvents(ctx context.Context, input *EventsIn
 		return nil, huma.Error500InternalServerError("failed to load events", err)
 	}
 	return &EventsOutput{Body: payload}, nil
+}
+
+func (h *ExploreHandler) HandleEventsCursor(ctx context.Context, input *EventsCursorInput) (*EventsCursorOutput, error) {
+	if err := h.validateOptionalAPIKey(ctx, input.Authorization); err != nil {
+		return nil, huma.Error401Unauthorized("invalid api key")
+	}
+	payload, err := h.svc.ListEventsCursor(
+		ctx,
+		h.resolveNetwork(input.Network),
+		input.Cursor,
+		clampPageSize(input.PageSize),
+		input.Search,
+		input.EventType,
+		input.DecodeStatus,
+	)
+	if errors.Is(err, model.ErrInvalidEventCursor) {
+		return nil, huma.Error400BadRequest("invalid cursor")
+	}
+	if err != nil {
+		return nil, huma.Error500InternalServerError("failed to load events", err)
+	}
+	return &EventsCursorOutput{Body: payload}, nil
 }
 
 func (h *ExploreHandler) HandleActiveContracts(ctx context.Context, input *ContractsInput) (*ContractsOutput, error) {

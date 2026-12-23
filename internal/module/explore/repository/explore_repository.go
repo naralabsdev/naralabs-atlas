@@ -33,6 +33,13 @@ type ExploreRepository interface {
 		page, pageSize int,
 		search, eventType, decodeStatus string,
 	) (model.PaginatedListResponse[model.EventItem], error)
+	ListEventsCursor(
+		ctx context.Context,
+		network string,
+		after *model.EventCursor,
+		pageSize int,
+		search, eventType, decodeStatus string,
+	) (model.EventsCursorPage, error)
 	ListContracts(
 		ctx context.Context,
 		network string,

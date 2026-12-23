@@ -99,6 +99,18 @@ func (f *fakeExploreService) ListEvents(_ context.Context, network string, page,
 	}, nil
 }
 
+func (f *fakeExploreService) ListEventsCursor(_ context.Context, _ string, cursor string, pageSize int, _, _, _ string) (model.EventsCursorPage, error) {
+	if cursor != "" {
+		if _, err := model.DecodeEventCursor(cursor); err != nil {
+			return model.EventsCursorPage{}, err
+		}
+	}
+	if f.eventsErr != nil {
+		return model.EventsCursorPage{}, f.eventsErr
+	}
+	return model.EventsCursorPage{Items: f.events, PageSize: pageSize}, nil
+}
+
 func (f *fakeExploreService) ListContracts(_ context.Context, network string, page, pageSize int, _, _ string) (model.PaginatedListResponse[model.ContractItem], error) {
 	f.lastNetwork = network
 	f.lastContractsPage = page

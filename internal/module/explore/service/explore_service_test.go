@@ -56,6 +56,10 @@ func (f *fakeExploreRepo) ListEvents(_ context.Context, _ string, page, pageSize
 	}, f.eventsErr
 }
 
+func (f *fakeExploreRepo) ListEventsCursor(_ context.Context, _ string, _ *model.EventCursor, pageSize int, _, _, _ string) (model.EventsCursorPage, error) {
+	return model.EventsCursorPage{Items: f.events, PageSize: pageSize}, f.eventsErr
+}
+
 func (f *fakeExploreRepo) ListContracts(_ context.Context, _ string, page, pageSize int, _, _ string) (model.PaginatedListResponse[model.ContractItem], error) {
 	return model.PaginatedListResponse[model.ContractItem]{
 		Items:    f.contracts,
@@ -225,5 +229,28 @@ func TestListActiveContractsDelegates(t *testing.T) {
 	}
 	if len(items) != 1 || items[0].ContractID != "C1" {
 		t.Fatalf("items=%+v", items)
+	}
+}
+
+func TestListEventsCursorRejectsInvalidCursorWithoutQuery(t *testing.T) {
+	repo := &fakeExploreRepo{events: []model.EventItem{{ID: "e-1"}}}
+	svc := NewExploreService(repo, nil).WithQueryCache(time.Minute, 10*time.Minute, 3)
+
+	_, err := svc.ListEventsCursor(context.Background(), "testnet", "not-a-cursor", 20, "", "", "")
+	if !errors.Is(err, model.ErrInvalidEventCursor) {
+		t.Fatalf("err = %v, want ErrInvalidEventCursor", err)
+	}
+}
+
+func TestListEventsCursorDelegatesFirstPage(t *testing.T) {
+	repo := &fakeExploreRepo{events: []model.EventItem{{ID: "e-1"}}}
+	svc := NewExploreService(repo, nil)
+
+	page, err := svc.ListEventsCursor(context.Background(), "testnet", "", 20, "", "", "")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(page.Items) != 1 || page.Items[0].ID != "e-1" {
+		t.Fatalf("items = %+v", page.Items)
 	}
 }

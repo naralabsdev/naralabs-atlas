@@ -39,6 +39,20 @@ type EventsOutput struct {
 	Body model.PaginatedListResponse[model.EventItem]
 }
 
+type EventsCursorInput struct {
+	AuthHeader
+	NetworkQuery
+	Cursor       string `query:"cursor" doc:"Opaque next_cursor from the previous page. Omit for the first page."`
+	PageSize     int    `query:"page_size" minimum:"1" maximum:"100" default:"20" doc:"Number of events per page"`
+	Search       string `query:"search" doc:"Search event id, contract id, transaction hash, or payload text"`
+	EventType    string `query:"event_type" doc:"Filter by Soroban event type symbol (e.g. transfer, fee)"`
+	DecodeStatus string `query:"decode_status" enum:"decoded,raw," doc:"Filter by decode status"`
+}
+
+type EventsCursorOutput struct {
+	Body model.EventsCursorPage
+}
+
 type ContractsInput struct {
 	AuthHeader
 	NetworkQuery

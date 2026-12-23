@@ -16,6 +16,15 @@ type Service interface {
 		page, pageSize int,
 		search, eventType, decodeStatus string,
 	) (model.PaginatedListResponse[model.EventItem], error)
+	// ListEventsCursor is ListEvents without a total: it pages by an opaque
+	// cursor. An empty cursor means the first page.
+	ListEventsCursor(
+		ctx context.Context,
+		network string,
+		cursor string,
+		pageSize int,
+		search, eventType, decodeStatus string,
+	) (model.EventsCursorPage, error)
 	ListContracts(
 		ctx context.Context,
 		network string,

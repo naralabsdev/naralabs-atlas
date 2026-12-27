@@ -9,6 +9,7 @@ import (
 	"github.com/naralabs/naralabs-atlas/config"
 	"github.com/naralabs/naralabs-atlas/internal/client/horizon"
 	"github.com/naralabs/naralabs-atlas/internal/client/stellar"
+	"github.com/naralabs/naralabs-atlas/internal/module/ingest/quota"
 	"github.com/naralabs/naralabs-atlas/internal/module/ingest/repository"
 	"github.com/naralabs/naralabs-atlas/lib/scval"
 )
@@ -22,6 +23,13 @@ type BackfillService struct {
 	derivedRepo  repository.DerivedRepository
 	backfillRepo repository.BackfillRepository
 	semantic     *SemanticEnricher
+	// intake limits how many events are taken in; nil takes every event.
+	intake *quota.Ledger
+}
+
+// SetIntake applies the intake quota to backfill as well as live ingest.
+func (s *BackfillService) SetIntake(l *quota.Ledger) {
+	s.intake = l
 }
 
 func NewBackfillService(
@@ -116,32 +124,44 @@ func (s *BackfillService) Run(ctx context.Context, fromLedger, toLedger uint32) 
 }
 
 func (s *BackfillService) backfillLedgerWindow(ctx context.Context, fromLedger, toLedger uint32) error {
-	batches := stellar.BuildFilterBatches(s.cfg.WatchedContractIDs(), 25)
+	batches, err := watchBatches(s.cfg)
+	if err != nil {
+		return err
+	}
 	for _, batch := range batches {
-		events, err := fetchWindowEvents(ctx, s.stellar, s.cfg.Stellar.Network, uint32(s.cfg.Ingest.PageLimit), fromLedger, toLedger, batch, s.cfg.WatchedEventNames())
+		events, err := fetchWindowEvents(ctx, s.stellar, s.cfg.Stellar.Network, uint32(s.cfg.Ingest.PageLimit), fromLedger, toLedger, batch.ContractIDs, batch.EventNames)
 		if err != nil {
 			return err
 		}
-		materialized := MaterializeEvents(events, scval.DefaultParser)
+		admitted, err := admitIntake(ctx, s.intake, events)
+		if err != nil {
+			return err
+		}
+		materialized := MaterializeEvents(admitted, scval.DefaultParser)
 		if s.semantic != nil {
 			s.semantic.ApplyBatch(ctx, materialized, false)
 		}
-		if len(materialized) == 0 {
-			continue
+		if len(materialized) > 0 {
+			if err := s.eventRepo.UpsertBatch(ctx, materialized); err != nil {
+				discardIntake(s.intake)
+				return err
+			}
+			addrs, tokens := ExtractDerived(materialized)
+			if len(addrs) > 0 {
+				if err := s.derivedRepo.UpsertAddresses(ctx, addrs); err != nil {
+					discardIntake(s.intake)
+					return err
+				}
+			}
+			if len(tokens) > 0 {
+				if err := s.derivedRepo.UpsertTokenEvents(ctx, tokens); err != nil {
+					discardIntake(s.intake)
+					return err
+				}
+			}
 		}
-		if err := s.eventRepo.UpsertBatch(ctx, materialized); err != nil {
+		if err := commitIntake(ctx, s.intake); err != nil {
 			return err
-		}
-		addrs, tokens := ExtractDerived(materialized)
-		if len(addrs) > 0 {
-			if err := s.derivedRepo.UpsertAddresses(ctx, addrs); err != nil {
-				return err
-			}
-		}
-		if len(tokens) > 0 {
-			if err := s.derivedRepo.UpsertTokenEvents(ctx, tokens); err != nil {
-				return err
-			}
 		}
 	}
 

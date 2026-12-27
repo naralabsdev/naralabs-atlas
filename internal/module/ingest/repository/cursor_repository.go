@@ -14,6 +14,8 @@ type CursorRepository interface {
 type EventRepository interface {
 	UpsertBatch(ctx context.Context, events []model.ContractEvent) error
 	ListByLedgerRange(ctx context.Context, network string, fromLedger, toLedger uint32, limit int) ([]model.ContractEvent, error)
+	// ExistingIDs returns the IDs of stored events in the ledger range, inclusive.
+	ExistingIDs(ctx context.Context, network string, fromLedger, toLedger uint32) (map[string]struct{}, error)
 }
 
 type DerivedRepository interface {

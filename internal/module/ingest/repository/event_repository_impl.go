@@ -244,3 +244,35 @@ func (r *DerivedRepositoryImpl) UpsertTokenEvents(ctx context.Context, rows []mo
 	}
 	return nil
 }
+
+// ExistingIDs returns the distinct IDs of stored events in the ledger range, inclusive.
+func (r *EventRepositoryImpl) ExistingIDs(
+	ctx context.Context,
+	network string,
+	fromLedger, toLedger uint32,
+) (map[string]struct{}, error) {
+	rows, err := r.conn.Query(ctx, `
+		SELECT DISTINCT id
+		FROM events
+		WHERE network = ?
+		  AND ledger >= ?
+		  AND ledger <= ?
+	`, network, fromLedger, toLedger)
+	if err != nil {
+		return nil, fmt.Errorf("query existing event ids: %w", err)
+	}
+	defer rows.Close()
+
+	out := make(map[string]struct{})
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("scan existing event id: %w", err)
+		}
+		out[id] = struct{}{}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read existing event ids: %w", err)
+	}
+	return out, nil
+}

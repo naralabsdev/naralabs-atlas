@@ -147,7 +147,7 @@ func (c *ResilientClient) FetchEvents(
 			return allEvents, nextLedger, nil
 		}
 		if input.Limit > 0 && uint32(len(allEvents)) >= input.Limit {
-			return allEvents, nextLedger, nil
+			return trimOpenLedger(allEvents, nextLedger, input.EndLedger), nextLedger, nil
 		}
 		if input.EndLedger > 0 && nextLedger >= input.EndLedger {
 			return allEvents, nextLedger, nil
@@ -164,26 +164,35 @@ type pageResult struct {
 	latestLedger uint32
 }
 
-func (c *ResilientClient) fetchPage(ctx context.Context, rpcURL string, input FetchEventsInput) (pageResult, error) {
+// newGetEventsRequest builds one getEvents request. The RPC accepts a start ledger
+// or a pagination cursor, never both, so a continuation page sends only the cursor.
+func newGetEventsRequest(input FetchEventsInput) (rpc.GetEventsRequest, error) {
 	pagination := &rpc.PaginationOptions{
 		Limit: uint(input.Limit),
 	}
+	request := rpc.GetEventsRequest{Pagination: pagination}
 	if input.Cursor != "" {
 		cursor, err := rpc.ParseCursor(input.Cursor)
 		if err != nil {
-			return pageResult{}, fmt.Errorf("parse rpc cursor: %w", err)
+			return rpc.GetEventsRequest{}, fmt.Errorf("parse rpc cursor: %w", err)
 		}
 		pagination.Cursor = &cursor
+	} else {
+		request.StartLedger = input.StartLedger
 	}
 
 	filters, err := buildEventFilters(input.ContractIDs, input.EventNames)
 	if err != nil {
-		return pageResult{}, err
+		return rpc.GetEventsRequest{}, err
 	}
-	request := rpc.GetEventsRequest{
-		StartLedger: input.StartLedger,
-		Pagination:  pagination,
-		Filters:     filters,
+	request.Filters = filters
+	return request, nil
+}
+
+func (c *ResilientClient) fetchPage(ctx context.Context, rpcURL string, input FetchEventsInput) (pageResult, error) {
+	request, err := newGetEventsRequest(input)
+	if err != nil {
+		return pageResult{}, err
 	}
 
 	response, err := c.clientFor(rpcURL).GetEvents(ctx, request)
@@ -253,4 +262,23 @@ func ParseContractIDs(raw string) []string {
 		}
 	}
 	return out
+}
+
+// trimOpenLedger drops the events of the boundary ledger when a limit stops a
+// fetch there. The caller resumes at the boundary ledger and reads it again in
+// full, so keeping them here would count the same events twice. Nothing is
+// dropped when the caller stops at the end of the range, or when the page holds
+// only the boundary ledger, since dropping them would make no progress.
+func trimOpenLedger(events []ContractEvent, boundary, endLedger uint32) []ContractEvent {
+	if endLedger > 0 && boundary >= endLedger {
+		return events
+	}
+	cut := len(events)
+	for cut > 0 && events[cut-1].Ledger >= boundary {
+		cut--
+	}
+	if cut == 0 {
+		return events
+	}
+	return events[:cut]
 }

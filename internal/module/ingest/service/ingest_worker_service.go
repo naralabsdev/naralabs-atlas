@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"github.com/naralabs/naralabs-atlas/internal/module/ingest/quota"
 	"log/slog"
 	"sync/atomic"
 	"time"
@@ -26,9 +27,16 @@ type IngestWorkerService struct {
 	publisher   realtime.Publisher
 	semantic    *SemanticEnricher
 	webhooks    WebhookEnqueuer
+	// intake limits how many events are taken in; nil takes every event.
+	intake *quota.Ledger
 
 	pollInterval atomic.Int64
 	lastReorg    atomic.Int64
+
+	// drainedAt is the head ledger the last cycle read in full, or 0. The next
+	// cycle starts at that ledger again, and its events were already taken in.
+	// Only the poll loop touches it.
+	drainedAt uint32
 
 	// stage holds the time spent in each stage of the current cycle. Only the
 	// poll loop touches it.
@@ -61,6 +69,11 @@ func NewIngestWorkerService(
 	}
 	w.SetConfig(cfg)
 	return w
+}
+
+// SetIntake turns on the intake quota for live ingest.
+func (w *IngestWorkerService) SetIntake(l *quota.Ledger) {
+	w.intake = l
 }
 
 func (w *IngestWorkerService) SetConfig(cfg *config.Config) {
@@ -157,6 +170,10 @@ func (w *IngestWorkerService) ingestOnce(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	w.drainedAt = 0
+	if cursor >= latestLedger {
+		w.drainedAt = latestLedger
+	}
 	if cursor <= startLedger {
 		// No forward progress: a re-anchor, or one ledger holding more events than
 		// the page limit. Never jump to the chain head: that skips events.
@@ -194,7 +211,10 @@ func (w *IngestWorkerService) ingestBatches(
 	from, latest uint32,
 	commit func(uint32) error,
 ) (uint32, int, error) {
-	batches := stellar.BuildFilterBatches(cfg.WatchedContractIDs(), 25)
+	batches, err := watchBatches(cfg)
+	if err != nil {
+		return from, 0, err
+	}
 	pos := make([]uint32, len(batches))
 	done := make([]bool, len(batches))
 	for i := range pos {
@@ -223,14 +243,14 @@ func (w *IngestWorkerService) ingestBatches(
 				StartLedger: pos[i],
 				EndLedger:   latest,
 				Limit:       uint32(cfg.Ingest.PageLimit),
-				ContractIDs: batch,
-				EventNames:  cfg.WatchedEventNames(),
+				ContractIDs: batch.ContractIDs,
+				EventNames:  batch.EventNames,
 			})
 			w.stage.fetch += time.Since(fetchStart)
 			if rpcchain.IsReanchorCursor(fetchErr) {
 				w.log.Warn("rpc endpoint switched during pagination, re-anchoring",
 					"from_ledger", pos[i],
-					"batch", stellar.FilterBatchLabel(batch),
+					"batch", stellar.FilterBatchLabel(batch.ContractIDs),
 				)
 				return lowest(), total, nil
 			}
@@ -238,9 +258,18 @@ func (w *IngestWorkerService) ingestBatches(
 				return lowest(), total, fetchErr
 			}
 
-			materialized := w.materializeBatch(ctx, events)
+			events = dropAlreadyRead(events, from, w.drainedAt)
+			admitted, admitErr := admitIntake(ctx, w.intake, events)
+			if admitErr != nil {
+				return lowest(), total, admitErr
+			}
+			materialized := w.materializeBatch(ctx, admitted)
 			persistStart := time.Now()
 			if err := w.persist(ctx, materialized); err != nil {
+				discardIntake(w.intake)
+				return lowest(), total, err
+			}
+			if err := commitIntake(ctx, w.intake); err != nil {
 				return lowest(), total, err
 			}
 			w.stage.persist += time.Since(persistStart)
@@ -340,13 +369,31 @@ func (w *IngestWorkerService) maybeRescanReorg(
 	}
 
 	w.log.Info("reorg rescan starting", "from_ledger", reorgFrom, "to_ledger", startLedger)
-	batches := stellar.BuildFilterBatches(cfg.WatchedContractIDs(), 25)
+	batches, err := watchBatches(cfg)
+	if err != nil {
+		return err
+	}
+	existing, err := w.eventRepo.ExistingIDs(ctx, cfg.Stellar.Network, reorgFrom, startLedger)
+	if err != nil {
+		return err
+	}
 	for _, batch := range batches {
-		events, err := fetchWindowEvents(ctx, w.stellar, cfg.Stellar.Network, uint32(cfg.Ingest.PageLimit), reorgFrom, startLedger, batch, cfg.WatchedEventNames())
+		events, err := fetchWindowEvents(ctx, w.stellar, cfg.Stellar.Network, uint32(cfg.Ingest.PageLimit), reorgFrom, startLedger, batch.ContractIDs, batch.EventNames)
 		if err != nil {
 			return err
 		}
-		if err := w.persist(ctx, w.materializeBatch(ctx, events)); err != nil {
+		// Stored events were counted when first taken in, so they are re-stored
+		// without counting again. Events not yet stored go through the intake quota.
+		known, fresh := splitStored(events, existing)
+		admitted, err := admitIntake(ctx, w.intake, fresh)
+		if err != nil {
+			return err
+		}
+		if err := w.persist(ctx, w.materializeBatch(ctx, append(known, admitted...))); err != nil {
+			discardIntake(w.intake)
+			return err
+		}
+		if err := commitIntake(ctx, w.intake); err != nil {
 			return err
 		}
 	}
@@ -354,10 +401,51 @@ func (w *IngestWorkerService) maybeRescanReorg(
 	return nil
 }
 
+// splitStored separates events already in the store from the rest, by event ID.
+func splitStored(events []stellar.ContractEvent, stored map[string]struct{}) (known, fresh []stellar.ContractEvent) {
+	for _, e := range events {
+		if _, ok := stored[e.ID]; ok {
+			known = append(known, e)
+		} else {
+			fresh = append(fresh, e)
+		}
+	}
+	return known, fresh
+}
+
 func (w *IngestWorkerService) materializeBatch(ctx context.Context, events []stellar.ContractEvent) []model.ContractEvent {
 	out := MaterializeEvents(events, scval.DefaultParser)
 	if w.semantic != nil {
 		w.semantic.ApplyBatch(ctx, out, false)
+	}
+	return out
+}
+
+// watchBatches returns the RPC batches for every watched contract, each with its own event names.
+func watchBatches(cfg *config.Config) ([]stellar.WatchBatch, error) {
+	watches, err := cfg.ContractWatches()
+	if err != nil {
+		return nil, err
+	}
+	specs := make([]stellar.WatchSpec, 0, len(watches))
+	for _, w := range watches {
+		specs = append(specs, stellar.WatchSpec{ContractID: w.ContractID, EventNames: w.EventNames})
+	}
+	return stellar.BuildWatchBatches(specs, cfg.WatchedEventNames(), 25), nil
+}
+
+// dropAlreadyRead removes events of the ledger the previous cycle read in full.
+// That cycle took them in already, and the next cycle starts at the same ledger,
+// so keeping them would count them against the intake quota a second time.
+func dropAlreadyRead(events []stellar.ContractEvent, from, drainedAt uint32) []stellar.ContractEvent {
+	if from == 0 || from != drainedAt {
+		return events
+	}
+	out := make([]stellar.ContractEvent, 0, len(events))
+	for _, e := range events {
+		if e.Ledger != from {
+			out = append(out, e)
+		}
 	}
 	return out
 }

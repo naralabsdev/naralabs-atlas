@@ -73,6 +73,14 @@ type fakeEventRepo struct {
 	upserts    int
 }
 
+func (f *fakeEventRepo) ExistingIDs(_ context.Context, _ string, _, _ uint32) (map[string]struct{}, error) {
+	out := make(map[string]struct{}, len(f.events))
+	for _, e := range f.events {
+		out[e.ID] = struct{}{}
+	}
+	return out, nil
+}
+
 func (f *fakeEventRepo) UpsertBatch(ctx context.Context, events []model.ContractEvent) error {
 	f.upserts++
 	if f.upsertErr != nil {

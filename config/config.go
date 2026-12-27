@@ -63,12 +63,23 @@ type IngestConfig struct {
 	PageLimit        int           `env:"INGEST_PAGE_LIMIT" env-default:"10000"`
 	WatchedContracts string        `env:"WATCHED_CONTRACTS" env-default:""`
 	// Event names (topic 0 symbol) to keep for every watched contract. Empty keeps all events.
-	WatchedEvents    string `env:"WATCHED_EVENTS" env-default:""`
-	RetentionLedgers uint32 `env:"RETENTION_LEDGERS" env-default:"17280"`
+	WatchedEvents string `env:"WATCHED_EVENTS" env-default:""`
+	// Per-contract event names, "CONTRACT:name|name,CONTRACT:name". A contract listed
+	// here keeps only these names; contracts not listed fall back to WATCHED_EVENTS.
+	WatchedContractEvents string `env:"WATCHED_CONTRACT_EVENTS" env-default:""`
+	RetentionLedgers      uint32 `env:"RETENTION_LEDGERS" env-default:"17280"`
 	// Absolute ledger or relative offset, e.g. "latest-1000".
 	StartLedgerRaw string        `env:"START_LEDGER" env-default:""`
 	ReorgWindow    uint32        `env:"REORG_WINDOW" env-default:"12"`
 	ReorgInterval  time.Duration `env:"REORG_RESCAN_INTERVAL" env-default:"5m"`
+	// Intake quota. Taken-in events are capped per day, per contract, and per event name.
+	// Stored events are never removed. A daily budget of 0 disables the quota.
+	IntakeDailyBudget       uint64 `env:"INGEST_DAILY_EVENT_BUDGET" env-default:"0"`
+	IntakeWindowLedgers     uint32 `env:"INGEST_WINDOW_LEDGERS" env-default:"864"`
+	IntakeContractWindowCap uint64 `env:"INGEST_CONTRACT_WINDOW_CAP" env-default:"1000"`
+	// Daily floor per event name, "transfer:500000,mint:200000". Names not listed have no floor;
+	// they are taken only from capacity the listed floors do not reserve.
+	IntakeNameBudgets string `env:"INGEST_NAME_DAILY_BUDGETS" env-default:""`
 }
 
 type BackfillConfig struct {
@@ -211,6 +222,14 @@ func (c *Config) validate() error {
 	if err := validateWatchedEvents(c.WatchedEventNames()); err != nil {
 		return err
 	}
+	if _, err := c.ContractWatches(); err != nil {
+		return err
+	}
+	if c.Ingest.IntakeDailyBudget > 0 {
+		if _, err := c.IntakeNameBudgetMap(); err != nil {
+			return err
+		}
+	}
 	if c.Webhook.RatePerSecond <= 0 {
 		c.Webhook.RatePerSecond = 20
 	}
@@ -287,6 +306,70 @@ func (c *Config) WatchedContractIDs() []string {
 // WatchedEventNames returns the event names to keep, or nil when all events are kept.
 func (c *Config) WatchedEventNames() []string {
 	return parseCSV(c.Ingest.WatchedEvents)
+}
+
+// ContractWatch is one watched contract and the event names to keep for it.
+// EventNames is nil when the contract uses the global WATCHED_EVENTS list.
+type ContractWatch struct {
+	ContractID string
+	EventNames []string
+}
+
+var contractIDPattern = regexp.MustCompile(`^C[A-Z2-7]{55}$`)
+
+// ContractWatches returns every watched contract in config order: the WATCHED_CONTRACTS
+// IDs first, then any contract that appears only in WATCHED_CONTRACT_EVENTS.
+func (c *Config) ContractWatches() ([]ContractWatch, error) {
+	perContract, order, err := parseContractEvents(c.Ingest.WatchedContractEvents)
+	if err != nil {
+		return nil, err
+	}
+	seen := make(map[string]struct{})
+	var out []ContractWatch
+	add := func(id string) {
+		if _, dup := seen[id]; dup {
+			return
+		}
+		seen[id] = struct{}{}
+		out = append(out, ContractWatch{ContractID: id, EventNames: perContract[id]})
+	}
+	for _, id := range c.WatchedContractIDs() {
+		add(id)
+	}
+	for _, id := range order {
+		add(id)
+	}
+	return out, nil
+}
+
+func parseContractEvents(raw string) (map[string][]string, []string, error) {
+	entries := parseCSV(raw)
+	perContract := make(map[string][]string, len(entries))
+	var order []string
+	for _, entry := range entries {
+		id, namesRaw, ok := strings.Cut(entry, ":")
+		id = strings.TrimSpace(id)
+		if !ok || !contractIDPattern.MatchString(id) {
+			return nil, nil, fmt.Errorf("WATCHED_CONTRACT_EVENTS entry %q must be CONTRACT_ID:name|name", entry)
+		}
+		var names []string
+		for _, n := range strings.Split(namesRaw, "|") {
+			if n = strings.TrimSpace(n); n != "" {
+				names = append(names, n)
+			}
+		}
+		if len(names) == 0 {
+			return nil, nil, fmt.Errorf("WATCHED_CONTRACT_EVENTS entry for %s lists no event names", id)
+		}
+		if err := validateWatchedEvents(names); err != nil {
+			return nil, nil, fmt.Errorf("WATCHED_CONTRACT_EVENTS for %s: %w", id, err)
+		}
+		if _, dup := perContract[id]; !dup {
+			order = append(order, id)
+		}
+		perContract[id] = names
+	}
+	return perContract, order, nil
 }
 
 // ExploreConfig controls caching and concurrency for read API queries that scan the events table.
@@ -400,4 +483,25 @@ func parseOriginCSV(raw string) []string {
 		}
 	}
 	return out
+}
+
+// IntakeNameBudgetMap parses INGEST_NAME_DAILY_BUDGETS into event name -> daily budget.
+func (c *Config) IntakeNameBudgetMap() (map[string]uint64, error) {
+	out := map[string]uint64{}
+	for _, entry := range parseCSV(c.Ingest.IntakeNameBudgets) {
+		name, value, ok := strings.Cut(entry, ":")
+		name = strings.TrimSpace(name)
+		if !ok {
+			return nil, fmt.Errorf("INGEST_NAME_DAILY_BUDGETS entry %q must be name:budget", entry)
+		}
+		if err := validateWatchedEvents([]string{name}); err != nil {
+			return nil, fmt.Errorf("INGEST_NAME_DAILY_BUDGETS: %w", err)
+		}
+		n, err := strconv.ParseUint(strings.TrimSpace(value), 10, 64)
+		if err != nil || n == 0 {
+			return nil, fmt.Errorf("INGEST_NAME_DAILY_BUDGETS budget for %s must be a positive integer", name)
+		}
+		out[name] = n
+	}
+	return out, nil
 }

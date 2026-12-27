@@ -68,6 +68,11 @@ var Cmd = &cobra.Command{
 			ingestrepo.NewBackfillRepository(pgPool),
 			wiring.NewSemanticEnricher(pgPool),
 		)
+		intake, err := ingestsvc.NewIntakeLedger(cfg, pgPool)
+		if err != nil {
+			return err
+		}
+		svc.SetIntake(intake)
 		return svc.Run(ctx, fromLedger, toLedger)
 	},
 }

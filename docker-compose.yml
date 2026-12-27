@@ -5,14 +5,21 @@ x-atlas-env: &atlas-env
   ENV: dev
   LOG_LEVEL: info
   LOG_JSON: "true"
-  NETWORK: testnet
-  RPC_URL: https://soroban-testnet.stellar.org
-  HORIZON_URL: https://horizon-testnet.stellar.org
+  # Network settings come from .env (or the shell). Defaults are testnet.
+  NETWORK: ${NETWORK:-testnet}
+  RPC_URL: ${RPC_URL:-https://soroban-testnet.stellar.org}
+  HORIZON_URL: ${HORIZON_URL:-https://horizon-testnet.stellar.org}
   POSTGRES_URL: postgres://atlas:atlas@postgres:5432/atlas?sslmode=disable
   CLICKHOUSE_URL: clickhouse://atlas:atlas@clickhouse:9000/atlas
   # Watch scope. Empty means all contracts and all events. Set in .env or the shell, then recreate the worker.
   WATCHED_CONTRACTS: ${WATCHED_CONTRACTS:-}
   WATCHED_EVENTS: ${WATCHED_EVENTS:-}
+  WATCHED_CONTRACT_EVENTS: ${WATCHED_CONTRACT_EVENTS:-}
+  START_LEDGER: ${START_LEDGER:-}
+  INGEST_DAILY_EVENT_BUDGET: ${INGEST_DAILY_EVENT_BUDGET:-0}
+  INGEST_WINDOW_LEDGERS: ${INGEST_WINDOW_LEDGERS:-864}
+  INGEST_CONTRACT_WINDOW_CAP: ${INGEST_CONTRACT_WINDOW_CAP:-1000}
+  INGEST_NAME_DAILY_BUDGETS: ${INGEST_NAME_DAILY_BUDGETS:-}
   POLL_INTERVAL: 5s
   POLL_INTERVAL_MIN: 1s
   POLL_INTERVAL_MAX: ${POLL_INTERVAL_MAX:-5s}

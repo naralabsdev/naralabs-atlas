@@ -83,6 +83,13 @@ func Run(ctx context.Context) error {
 		wiring.NewSemanticEnricher(pgPool),
 	)
 
+	intake, err := ingestsvc.NewIntakeLedger(cfg, pgPool)
+	if err != nil {
+		log.Error("intake quota init failed", "error", err)
+		return err
+	}
+	worker.SetIntake(intake)
+
 	// Webhooks: matching is part of the ingest pass (so a stored event is queued
 	// before the cursor moves past it), and sending runs in its own loop so a slow
 	// receiver cannot delay ingest.

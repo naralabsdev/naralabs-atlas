@@ -23,6 +23,18 @@ type ExploreService struct {
 	listCache     *queryCache[model.PaginatedListResponse[model.ContractItem]]
 	headCache     *queryCache[uint32]
 	gate          *queryGate
+	// heads holds extra chain-head clients by network, for stats on a network
+	// other than the one this server runs on.
+	heads map[string]stellar.Client
+}
+
+// WithHeadClient sets the chain-head client for one network.
+func (s *ExploreService) WithHeadClient(network string, client stellar.Client) *ExploreService {
+	if s.heads == nil {
+		s.heads = map[string]stellar.Client{}
+	}
+	s.heads[network] = client
+	return s
 }
 
 func NewExploreService(repo repository.ExploreRepository, stellarClient stellar.Client) *ExploreService {
@@ -51,12 +63,16 @@ const (
 	headCacheMaxStale = 30 * time.Second
 )
 
-func (s *ExploreService) chainHead(ctx context.Context) (uint32, error) {
-	if s.headCache == nil {
-		return s.stellar.LatestLedger(ctx)
+func (s *ExploreService) chainHead(ctx context.Context, network string) (uint32, error) {
+	client := s.stellar
+	if c, ok := s.heads[network]; ok {
+		client = c
 	}
-	return s.headCache.Do(ctx, "head", func(ctx context.Context) (uint32, error) {
-		return s.stellar.LatestLedger(ctx)
+	if s.headCache == nil {
+		return client.LatestLedger(ctx)
+	}
+	return s.headCache.Do(ctx, "head:"+network, func(ctx context.Context) (uint32, error) {
+		return client.LatestLedger(ctx)
 	})
 }
 
@@ -71,7 +87,7 @@ func (s *ExploreService) GetStats(ctx context.Context, network string) (model.Ne
 		stats.LastIngestedLedger = ledger
 		stats.LastIndexedAt = at
 	}
-	if head, err := s.chainHead(ctx); err == nil && head > 0 {
+	if head, err := s.chainHead(ctx, network); err == nil && head > 0 {
 		h := uint64(head)
 		stats.ChainHeadLedger = &h
 		// The head may be up to a few seconds older than the live cursor. Then the

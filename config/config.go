@@ -37,6 +37,9 @@ type StellarConfig struct {
 	// Comma-separated fallback RPC URLs (failover order after RPC_URL).
 	RPCFallbacks string `env:"RPC_FALLBACK_URLS" env-default:""`
 	HorizonURL   string `env:"HORIZON_URL" env-default:"https://horizon-testnet.stellar.org"`
+	// Optional RPC used only for the mainnet chain head in stats, when the server
+	// itself runs another network. Empty means no mainnet head lookup.
+	HeadMainnetRPCURL string `env:"HEAD_MAINNET_RPC_URL" env-default:""`
 }
 
 type RPCResilienceConfig struct {

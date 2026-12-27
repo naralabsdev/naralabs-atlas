@@ -7,6 +7,7 @@ x-atlas-env: &atlas-env
   LOG_JSON: "true"
   # Network settings come from .env (or the shell). Defaults are testnet.
   NETWORK: ${NETWORK:-testnet}
+  HEAD_MAINNET_RPC_URL: ${HEAD_MAINNET_RPC_URL:-}
   RPC_URL: ${RPC_URL:-https://soroban-testnet.stellar.org}
   HORIZON_URL: ${HORIZON_URL:-https://horizon-testnet.stellar.org}
   POSTGRES_URL: postgres://atlas:atlas@postgres:5432/atlas?sslmode=disable

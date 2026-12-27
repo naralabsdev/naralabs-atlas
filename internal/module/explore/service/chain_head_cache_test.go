@@ -57,3 +57,29 @@ func TestGetStatsReadsIngestCursorLive(t *testing.T) {
 		t.Fatalf("lag = %v, want 2", stats.IngestLagLedgers)
 	}
 }
+
+func TestGetStatsUsesHeadClientForRequestedNetwork(t *testing.T) {
+	testnet := &countingHeadStellar{fakeStellarClient: fakeStellarClient{head: 110}}
+	mainnet := &countingHeadStellar{fakeStellarClient: fakeStellarClient{head: 300}}
+	svc := NewExploreService(&fakeExploreRepo{stats: model.NetworkStats{LastIngestedLedger: 100}}, testnet).
+		WithQueryCache(time.Minute, 10*time.Minute, 3).
+		WithHeadClient("mainnet", mainnet)
+
+	stats, err := svc.GetStats(context.Background(), "mainnet")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stats.ChainHeadLedger == nil || *stats.ChainHeadLedger != 300 {
+		t.Fatalf("mainnet head = %v, want 300", stats.ChainHeadLedger)
+	}
+	stats, err = svc.GetStats(context.Background(), "testnet")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stats.ChainHeadLedger == nil || *stats.ChainHeadLedger != 110 {
+		t.Fatalf("testnet head = %v, want 110", stats.ChainHeadLedger)
+	}
+	if testnet.calls != 1 || mainnet.calls != 1 {
+		t.Fatalf("calls testnet=%d mainnet=%d, want 1 each", testnet.calls, mainnet.calls)
+	}
+}

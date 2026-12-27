@@ -76,6 +76,18 @@ func Run(ctx context.Context) error {
 
 	repo := repository.NewExploreRepository(chConn, pg)
 	svc := service.NewExploreService(repo, stellarClient).WithQueryCache(cfg.Explore.CacheTTL, cfg.Explore.CacheMaxStale, cfg.Explore.QueryConcurrency)
+	if cfg.Stellar.HeadMainnetRPCURL != "" && cfg.Stellar.Network != "mainnet" {
+		// The server runs another network; stats for mainnet need a mainnet head.
+		headCfg := *cfg
+		headCfg.Stellar.Network = "mainnet"
+		headCfg.Stellar.RPCURL = cfg.Stellar.HeadMainnetRPCURL
+		headCfg.Stellar.RPCFallbacks = ""
+		headClient, err := stellar.NewResilientClient(&headCfg, log)
+		if err != nil {
+			return fmt.Errorf("mainnet head client: %w", err)
+		}
+		svc = svc.WithHeadClient("mainnet", headClient)
+	}
 
 	authRepo := authrepo.NewAuthRepository(pg)
 	tokenRepo := authrepo.NewPublishTokenRepository(pg)

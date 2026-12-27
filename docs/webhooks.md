@@ -250,8 +250,10 @@ Each row has `status` (`pending`, `delivered`, or `failed`), `attempts`,
 - Atlas sends at most 20 requests per second to one registration (default). Other
   registrations are sent in parallel, up to 8 requests at a time (default).
 - Only events the worker has stored are sent. If the server's ingest is limited
-  to `WATCHED_CONTRACTS`, events outside that list are never stored and never
-  delivered. Check that list when a delivery is missing.
+  to `WATCHED_CONTRACTS` or `WATCHED_CONTRACT_EVENTS`, events outside that scope
+  are never stored and never delivered. If an intake budget is set on the
+  server, an event over that budget is also never stored and never delivered.
+  Check the scope and the budget when a delivery is missing.
 - Replay (`atlas replay`) and backfill do not send webhooks. They rewrite stored
   events, and the webhook path only handles events that the live ingest stores.
 

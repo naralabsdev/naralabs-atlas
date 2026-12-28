@@ -1,0 +1,56 @@
+
+== 1. Watch configuration ==
+watch contract: CC6ND3DVRKSSYAZVNRF63XPZUDMPCQPHCMQSTY6FHNM6ZIAAMDOLRENJ
+watch event:    transfer
+ Image naralabs-atlas-atlas Building 
+ Image naralabs-atlas-atlas Built 
+ Container naralabs-postgres Running 
+ Container naralabs-clickhouse Running 
+ Container naralabs-redis Running 
+ Container naralabs-atlas-worker Recreate 
+ Container naralabs-atlas-worker Recreated 
+ Container naralabs-clickhouse Waiting 
+ Container naralabs-postgres Waiting 
+ Container naralabs-redis Waiting 
+ Container naralabs-clickhouse Healthy 
+ Container naralabs-redis Healthy 
+ Container naralabs-postgres Healthy 
+ Container naralabs-atlas-worker Starting 
+ Container naralabs-atlas-worker Started 
+worker recreated with the watch config at 2026-12-28T08:06:58Z; waiting 150s for new ledgers
+events ingested since watch applied: 6
+event types among them: ['transfer']
+OK: only 'transfer' events are stored for the watched contract
+
+== 2. Pick a fixed ledger range from a stored transfer event ==
+event: 0284459051269070848-0000000004
+ledger range: 66230784-66230784
+
+== 3. Decoded output before the schema change (v1) ==
+decoded_event_name: transfer
+schema_version:     1
+decoded_fields:     {"amount": "52075", "asset": "TREAD:GANMKTF7SVYEHZ4CTLRKT2MG2OUJNDEA3JGZGTUTHQZOZSWJHHUF6VLM", "from": "GA2ALEYYHDBEEJ26376CQKHQD3HAGWGLYWZBZM324IMQC5PQYBLFL33T", "to": "LCO3EVLGMMCOPT4U42YTRAKWI4FV3CDCEKAUDIKH7WBASZ6NKDXBBTJ6"}
+
+== 4. Publish schema v2 (the single data field renamed to fee_amount) ==
+schema v1 archived: 0c8ba7b4-9319-414f-9c74-289434b0371b
+ERROR:  invalid input syntax for type json
+LINE 8: ...RE value->>'location' = 'data' LIMIT 1), 'name'], 'fee_amoun...
+                                                             ^
+DETAIL:  Token "fee_amount" is invalid.
+CONTEXT:  JSON data, line 1: fee_amount
+
+== Restore worker to all contracts and all events ==
+ Container naralabs-redis Running 
+ Container naralabs-postgres Running 
+ Container naralabs-clickhouse Running 
+ Container naralabs-atlas-worker Recreate 
+ Container naralabs-atlas-worker Recreated 
+ Container naralabs-postgres Waiting 
+ Container naralabs-clickhouse Waiting 
+ Container naralabs-redis Waiting 
+ Container naralabs-clickhouse Healthy 
+ Container naralabs-postgres Healthy 
+ Container naralabs-redis Healthy 
+ Container naralabs-atlas-worker Starting 
+ Container naralabs-atlas-worker Started 
+worker restored to default scope

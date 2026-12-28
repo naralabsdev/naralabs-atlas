@@ -93,3 +93,8 @@ func TestReplayAfterSchemaChangeUpdatesDecodedOutput(t *testing.T) {
 		t.Fatalf("v2 replay did not update decoded fields: %s", after.DecodedFieldsJSON)
 	}
 }
+
+// ListDecodableByContract mirrors ListByContract for the decoder's schema lookup.
+func (r *registryStub) ListDecodableByContract(ctx context.Context, network, contractID string) ([]registermodel.EventSchema, error) {
+	return r.ListByContract(ctx, network, contractID)
+}

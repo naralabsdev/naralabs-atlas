@@ -203,6 +203,30 @@ func (r *SchemaRepository) ListByContract(
 	return scanSchemas(rows)
 }
 
+// ListDecodableByContract returns every published version of every event schema
+// for a contract. Unlike ListByContract it does not keep one version per event
+// name: one event name can have several shapes (for example a single i128 value
+// and a map value), and each version must be tried by the decoder.
+func (r *SchemaRepository) ListDecodableByContract(
+	ctx context.Context,
+	network, contractID string,
+) ([]model.EventSchema, error) {
+	const query = `
+		SELECT ` + schemaSelectColumns + `
+		FROM event_schemas
+		WHERE network = $1 AND contract_id = $2 AND status = 'published'
+		ORDER BY event_name, trust_tier DESC, version DESC
+	`
+
+	rows, err := r.pool.Query(ctx, query, network, contractID)
+	if err != nil {
+		return nil, fmt.Errorf("list decodable schemas by contract: %w", err)
+	}
+	defer rows.Close()
+
+	return scanSchemas(rows)
+}
+
 func (r *SchemaRepository) ListVersionsByEvent(
 	ctx context.Context,
 	network, contractID, eventName string,

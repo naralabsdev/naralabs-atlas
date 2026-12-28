@@ -11,6 +11,10 @@ import (
 	"github.com/naralabs/naralabs-atlas/lib/scval"
 )
 
+// wholeLedgerLimit bounds how many events of one ledger replay reads at once.
+// Soroban ledgers on mainnet hold on the order of a few thousand events at most.
+const wholeLedgerLimit = 100000
+
 type ReplayService struct {
 	cfg       *config.Config
 	log       *slog.Logger
@@ -85,9 +89,18 @@ func (s *ReplayService) Run(ctx context.Context, fromLedger, toLedger uint32) er
 				events = events[:keep]
 				next = lastLedger
 			} else {
-				// One ledger holds more than `limit` events; it cannot be split.
-				s.log.Warn("replay batch is a single ledger larger than batch size",
+				// One ledger holds more than `limit` events. Read that ledger
+				// whole, so no event of it is skipped, then move past it.
+				s.log.Warn("replay batch is a single ledger larger than batch size; reading the whole ledger",
 					"ledger", lastLedger, "batch_size", limit)
+				whole, err := s.eventRepo.ListByLedgerRange(ctx, s.cfg.Stellar.Network, lastLedger, lastLedger, wholeLedgerLimit)
+				if err != nil {
+					return err
+				}
+				if len(whole) >= wholeLedgerLimit {
+					return fmt.Errorf("ledger %d has at least %d events; raise wholeLedgerLimit", lastLedger, wholeLedgerLimit)
+				}
+				events = whole
 				next = lastLedger + 1
 			}
 		}

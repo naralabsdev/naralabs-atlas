@@ -1,0 +1,620 @@
+[
+ {
+  "name": "transfer",
+  "shape": "i128",
+  "contract_id": "CA27VD3IPDPRKYUBAC5MA6VXK6F4UKM7YIFBCNV7QYTOGXYAC5MRBNOT",
+  "topics": [
+   {
+    "symbol": "transfer"
+   },
+   {
+    "address": "LBV4ESVBMPG3X4GQ3FWX7DYTPBR65DD2BCAOOEYQKSUBTULJJG6T4NIQ"
+   },
+   {
+    "address": "GD77RS525TLPXBSFTZSHDEVDSCDO3NQBTATLRJQVHBOTKUC2PMGPTQEF"
+   },
+   {
+    "string": "ABYN:GCJFH6HI5UPQVTUUOAS7JPOEPCQZCNGM63GWMBL6ULGUL4XUXRIXXIEQ"
+   }
+  ],
+  "value": {
+   "i128": "673917"
+  }
+ },
+ {
+  "name": "transfer",
+  "shape": "i128",
+  "contract_id": "CA27VD3IPDPRKYUBAC5MA6VXK6F4UKM7YIFBCNV7QYTOGXYAC5MRBNOT",
+  "topics": [
+   {
+    "symbol": "transfer"
+   },
+   {
+    "address": "GD77RS525TLPXBSFTZSHDEVDSCDO3NQBTATLRJQVHBOTKUC2PMGPTQEF"
+   },
+   {
+    "address": "LD2WP46UKFX432I7UH6CXC4NIMK4D3UWDFEK74DMM55S73GTVXJLHFGX"
+   },
+   {
+    "string": "ABYN:GCJFH6HI5UPQVTUUOAS7JPOEPCQZCNGM63GWMBL6ULGUL4XUXRIXXIEQ"
+   }
+  ],
+  "value": {
+   "i128": "673917"
+  }
+ },
+ {
+  "name": "transfer",
+  "shape": "i128",
+  "contract_id": "CA2DWDRNQTTCKE3OHTUN6S2BXF4SSFNWLBHUFKBM2S5SOVZBMR7WUJUB",
+  "topics": [
+   {
+    "symbol": "transfer"
+   },
+   {
+    "address": "LBQVYLE6PSEYYS4AY6EPEFNVRUSTP75ERFZURU4EMHJIXBWDWK5NSHJV"
+   },
+   {
+    "address": "GC2IXXCFV5LN7YF732GZ353J22F3G2BZWUM4U4BCSF2WYGTW4QIX2X7M"
+   },
+   {
+    "string": "FXE:GA2GMKKAXPLSBPW5H6D5DU5I5YXBPBNTNS7RCLV37EWCHN3PGPXKG7JP"
+   }
+  ],
+  "value": {
+   "i128": "884453073308"
+  }
+ },
+ {
+  "name": "transfer",
+  "shape": "map",
+  "contract_id": "CA24II63HNAY2JXLBASGPXWFJIGR5JWZOKA3NUWOYDYSDZ3LUPCFMXOF",
+  "topics": [
+   {
+    "symbol": "transfer"
+   },
+   {
+    "address": "GB3LKXDV7MKIJ7YTCFBVGPMGH3CTXMR4DESXS2XUM6FH32HR6NCYOXCC"
+   },
+   {
+    "address": "GB3LKXDV7MKIJ7YTCFBVGPMGH3CTXMR4DESXS2XUM6FH32HR6NCYOXCC"
+   },
+   {
+    "string": "NORILSK:GAUCPLSPBJKOSN7WZK6SDD2BYPQMC3YSWMLX4XXY7S4JPQFLJXEINDUS"
+   }
+  ],
+  "value": {
+   "map": {
+    "entries": [
+     {
+      "k": {
+       "symbol": "amount"
+      },
+      "v": {
+       "i128": "6584720000000"
+      }
+     },
+     {
+      "k": {
+       "symbol": "to_muxed_id"
+      },
+      "v": {
+       "string": "same ledger 66204439"
+      }
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "transfer",
+  "shape": "map",
+  "contract_id": "CA24II63HNAY2JXLBASGPXWFJIGR5JWZOKA3NUWOYDYSDZ3LUPCFMXOF",
+  "topics": [
+   {
+    "symbol": "transfer"
+   },
+   {
+    "address": "GB3LKXDV7MKIJ7YTCFBVGPMGH3CTXMR4DESXS2XUM6FH32HR6NCYOXCC"
+   },
+   {
+    "address": "GB3LKXDV7MKIJ7YTCFBVGPMGH3CTXMR4DESXS2XUM6FH32HR6NCYOXCC"
+   },
+   {
+    "string": "NORILSK:GAUCPLSPBJKOSN7WZK6SDD2BYPQMC3YSWMLX4XXY7S4JPQFLJXEINDUS"
+   }
+  ],
+  "value": {
+   "map": {
+    "entries": [
+     {
+      "k": {
+       "symbol": "amount"
+      },
+      "v": {
+       "i128": "7098027000000"
+      }
+     },
+     {
+      "k": {
+       "symbol": "to_muxed_id"
+      },
+      "v": {
+       "string": "same ledger 66204495"
+      }
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "transfer",
+  "shape": "map",
+  "contract_id": "CA2V34S3QMD3SWCMQ7E2AN4E4UYDDZSMGCFRFGVMV6Y4ITQHPDCQVQHB",
+  "topics": [
+   {
+    "symbol": "transfer"
+   },
+   {
+    "address": "GDXKKDQGJ72EMBGV2PQWIX4XNUR57SURH2YUXGJUIEMNRQFMMMBC6OOO"
+   },
+   {
+    "address": "GCHQTHVGUFPSV6Q2B2KXMFZNOM7FCNSKRXTMYQSBVJTAGGSZGLI6FMGB"
+   },
+   {
+    "string": "XSHOP:GDOKCBOFMAKJB7HTUAKFYFJDECNYES2QXAGPPHYAQMZWWOM7KAHXSHOP"
+   }
+  ],
+  "value": {
+   "map": {
+    "entries": [
+     {
+      "k": {
+       "symbol": "amount"
+      },
+      "v": {
+       "i128": "49990000000"
+      }
+     },
+     {
+      "k": {
+       "symbol": "to_muxed_id"
+      },
+      "v": {
+       "string": "MARS: XSHOP-866531"
+      }
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "mint",
+  "shape": "i128",
+  "contract_id": "CA2NVIWW5TOY7Z57OQNOFYSXEZNWES33U6U273F5VHRKM7K6WWDQGXFW",
+  "topics": [
+   {
+    "symbol": "mint"
+   },
+   {
+    "address": "GDH7QVSPN6YNIUGVGNU2AKQLBSYQXOBNEYLPMDHRZENKG7CUMUVYCPAO"
+   },
+   {
+    "string": "AMEX:GCPCKQM5T2L6M4UHKGRX7VLS6LO3QLQVWQR2RZSTAOQMRFHUO72SITXX"
+   }
+  ],
+  "value": {
+   "i128": "10000000000000000"
+  }
+ },
+ {
+  "name": "mint",
+  "shape": "i128",
+  "contract_id": "CA2O4A63OXDBMJQNEMJQBEJ5XZZXJSV7KNPDW5LJK4VBMQYAZ7RNVKCM",
+  "topics": [
+   {
+    "symbol": "mint"
+   },
+   {
+    "address": "GCW45CIXTP2IYXIBHO4NNBPFX4AKTQ3U575MRDIEPWVZUMXNRFYONZCK"
+   },
+   {
+    "string": "WTI:GCJPZKGEAGSVJ4KIJQE72XDAWYHIO3VBEXZORIESPJ5NODEBAE7YKQFS"
+   }
+  ],
+  "value": {
+   "i128": "14696000000000"
+  }
+ },
+ {
+  "name": "mint",
+  "shape": "i128",
+  "contract_id": "CA2QJ4NXSV4EZETK4D76X5PMR7UBA2J67FJ44JULA637S6GM2SAZXTK3",
+  "topics": [
+   {
+    "symbol": "mint"
+   },
+   {
+    "address": "GDH7QVSPN6YNIUGVGNU2AKQLBSYQXOBNEYLPMDHRZENKG7CUMUVYCPAO"
+   },
+   {
+    "string": "ABERDEEN:GCPCKQM5T2L6M4UHKGRX7VLS6LO3QLQVWQR2RZSTAOQMRFHUO72SITXX"
+   }
+  ],
+  "value": {
+   "i128": "10000000000000000"
+  }
+ },
+ {
+  "name": "mint",
+  "shape": "map",
+  "contract_id": "CA2DKEMUTO6NDNZFX5LC2XMGV5NKBVWVY5DQGI4S4XIMNYP7OPQIYST3",
+  "topics": [
+   {
+    "symbol": "mint"
+   },
+   {
+    "address": "GDZSYPXJGKJTT5ZTY5E5WQMUV2QSBSWRYVLUUIJLW3OQ6OPD4OCO7TNM"
+   },
+   {
+    "string": "USD:GDU7COMW3J7FO3WIRSH3EE5XPMHVMJEUEG4MSY2YWT2PHNZKIIKF7ZE3"
+   }
+  ],
+  "value": {
+   "map": {
+    "entries": [
+     {
+      "k": {
+       "symbol": "amount"
+      },
+      "v": {
+       "i128": "50000000000"
+      }
+     },
+     {
+      "k": {
+       "symbol": "to_muxed_id"
+      },
+      "v": {
+       "string": "set NPAY Dividends"
+      }
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "mint",
+  "shape": "map",
+  "contract_id": "CA2DKEMUTO6NDNZFX5LC2XMGV5NKBVWVY5DQGI4S4XIMNYP7OPQIYST3",
+  "topics": [
+   {
+    "symbol": "mint"
+   },
+   {
+    "address": "GDZLVD754DXV5CDR7Y63J2R4LAF2HQJAHJ7LG6MV3YBJ5OHLINBK24F4"
+   },
+   {
+    "string": "USD:GDU7COMW3J7FO3WIRSH3EE5XPMHVMJEUEG4MSY2YWT2PHNZKIIKF7ZE3"
+   }
+  ],
+  "value": {
+   "map": {
+    "entries": [
+     {
+      "k": {
+       "symbol": "amount"
+      },
+      "v": {
+       "i128": "50000000000"
+      }
+     },
+     {
+      "k": {
+       "symbol": "to_muxed_id"
+      },
+      "v": {
+       "string": "set NPAY Dividends"
+      }
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "mint",
+  "shape": "map",
+  "contract_id": "CA2DKEMUTO6NDNZFX5LC2XMGV5NKBVWVY5DQGI4S4XIMNYP7OPQIYST3",
+  "topics": [
+   {
+    "symbol": "mint"
+   },
+   {
+    "address": "GDZIQOWI6FEJLPKYQCMKT7MQX7DI2ND3XOGQ65NYSQ74JBI4JZN3UMPA"
+   },
+   {
+    "string": "USD:GDU7COMW3J7FO3WIRSH3EE5XPMHVMJEUEG4MSY2YWT2PHNZKIIKF7ZE3"
+   }
+  ],
+  "value": {
+   "map": {
+    "entries": [
+     {
+      "k": {
+       "symbol": "amount"
+      },
+      "v": {
+       "i128": "50000000000"
+      }
+     },
+     {
+      "k": {
+       "symbol": "to_muxed_id"
+      },
+      "v": {
+       "string": "set NPAY Dividends"
+      }
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "burn",
+  "shape": "i128",
+  "contract_id": "CA3VS7PKK6EEPEHK67GNSZDL75AQA7RYJ4TIVZQ4VKHE3J6MVQEPZCIM",
+  "topics": [
+   {
+    "symbol": "burn"
+   },
+   {
+    "address": "GCLQ6WO3FFQCDREV6CJKGRUHMF6MNRW7B227N4LOC22EAIX4F6EMH27X"
+   },
+   {
+    "string": "KeyBank:GABAYI46KXJ5KU5HAOHHMJRHY6UAECS7HUFC5PLDIXP3JPDT24PS4BTC"
+   }
+  ],
+  "value": {
+   "i128": "10000000"
+  }
+ },
+ {
+  "name": "burn",
+  "shape": "i128",
+  "contract_id": "CA56LRE2PZL5MN5OK5SYWVICV64VUBZ5GAGBKHFUZAXQFA4IAST37DSI",
+  "topics": [
+   {
+    "symbol": "burn"
+   },
+   {
+    "address": "GAFI2AOGBCKV7DWK2N77O34RD52C6O6QGGVEV5CEVFQTCHOOI3VOKP7G"
+   },
+   {
+    "string": "dSHX:GCUXCKROP3B353YX2CGDAFB4ADKLGPFG4LLFU7CLHSELVOP4LAXDIYF7"
+   }
+  ],
+  "value": {
+   "i128": "47708496129"
+  }
+ },
+ {
+  "name": "burn",
+  "shape": "i128",
+  "contract_id": "CA56LRE2PZL5MN5OK5SYWVICV64VUBZ5GAGBKHFUZAXQFA4IAST37DSI",
+  "topics": [
+   {
+    "symbol": "burn"
+   },
+   {
+    "address": "GAFI2AOGBCKV7DWK2N77O34RD52C6O6QGGVEV5CEVFQTCHOOI3VOKP7G"
+   },
+   {
+    "string": "dSHX:GCUXCKROP3B353YX2CGDAFB4ADKLGPFG4LLFU7CLHSELVOP4LAXDIYF7"
+   }
+  ],
+  "value": {
+   "i128": "47534720241"
+  }
+ },
+ {
+  "name": "clawback",
+  "shape": "i128",
+  "contract_id": "CAB7JUTQ7KWPVC5C6YA5EKNHCP5QIYENO5LYA67E2GGPC5HUACKI6BXY",
+  "topics": [
+   {
+    "symbol": "clawback"
+   },
+   {
+    "address": "BAAAC66TZ3AWLWGVTNXZXABC4POGC6NVLYSMVLWNITAYUPQOXOYI2WYFR4"
+   },
+   {
+    "string": "dICE:GAXSGZ2JM3LNWOO4WRGADISNMWO4HQLG4QBGUZRKH5ZHL3EQBGX73ICE"
+   }
+  ],
+  "value": {
+   "i128": "398557099"
+  }
+ },
+ {
+  "name": "clawback",
+  "shape": "i128",
+  "contract_id": "CAB7JUTQ7KWPVC5C6YA5EKNHCP5QIYENO5LYA67E2GGPC5HUACKI6BXY",
+  "topics": [
+   {
+    "symbol": "clawback"
+   },
+   {
+    "address": "BAAAKMOKKMHJCWPCGH6BPKATVLCFRYIFLFWVRNWNKY75IDKHDVEDHKVZUE"
+   },
+   {
+    "string": "dICE:GAXSGZ2JM3LNWOO4WRGADISNMWO4HQLG4QBGUZRKH5ZHL3EQBGX73ICE"
+   }
+  ],
+  "value": {
+   "i128": "139621598"
+  }
+ },
+ {
+  "name": "clawback",
+  "shape": "i128",
+  "contract_id": "CAB7JUTQ7KWPVC5C6YA5EKNHCP5QIYENO5LYA67E2GGPC5HUACKI6BXY",
+  "topics": [
+   {
+    "symbol": "clawback"
+   },
+   {
+    "address": "BAAAM2XXUZTPVQXVELFLPVXNZ3HCR3CFAY6VA3XLBQ2RDSIFFRQHO3K76M"
+   },
+   {
+    "string": "dICE:GAXSGZ2JM3LNWOO4WRGADISNMWO4HQLG4QBGUZRKH5ZHL3EQBGX73ICE"
+   }
+  ],
+  "value": {
+   "i128": "3758990586601797"
+  }
+ },
+ {
+  "name": "approve",
+  "shape": "vec",
+  "contract_id": "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
+  "topics": [
+   {
+    "symbol": "approve"
+   },
+   {
+    "address": "GDQJ6ZIOEFMEB7P3FXOZ4OWJ2HLACVBHLW2DCJGVXEW56JNXJY3BEOHU"
+   },
+   {
+    "address": "CDEXKHTLZ24O7OIKNCUMA6I4KFINHOQQAHZ3RNYUH3THVKAFDLOGAXIS"
+   },
+   {
+    "string": "AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA"
+   }
+  ],
+  "value": {
+   "vec": [
+    {
+     "i128": "3908869392818"
+    },
+    {
+     "u32": 69320651
+    }
+   ]
+  }
+ },
+ {
+  "name": "approve",
+  "shape": "vec",
+  "contract_id": "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
+  "topics": [
+   {
+    "symbol": "approve"
+   },
+   {
+    "address": "GDQJ6ZIOEFMEB7P3FXOZ4OWJ2HLACVBHLW2DCJGVXEW56JNXJY3BEOHU"
+   },
+   {
+    "address": "CDEXKHTLZ24O7OIKNCUMA6I4KFINHOQQAHZ3RNYUH3THVKAFDLOGAXIS"
+   },
+   {
+    "string": "AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA"
+   }
+  ],
+  "value": {
+   "vec": [
+    {
+     "i128": "3908454961835"
+    },
+    {
+     "u32": 69320742
+    }
+   ]
+  }
+ },
+ {
+  "name": "approve",
+  "shape": "vec",
+  "contract_id": "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
+  "topics": [
+   {
+    "symbol": "approve"
+   },
+   {
+    "address": "GDQJ6ZIOEFMEB7P3FXOZ4OWJ2HLACVBHLW2DCJGVXEW56JNXJY3BEOHU"
+   },
+   {
+    "address": "CDEXKHTLZ24O7OIKNCUMA6I4KFINHOQQAHZ3RNYUH3THVKAFDLOGAXIS"
+   },
+   {
+    "string": "AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA"
+   }
+  ],
+  "value": {
+   "vec": [
+    {
+     "i128": "3918148094706"
+    },
+    {
+     "u32": 69320764
+    }
+   ]
+  }
+ },
+ {
+  "name": "set_authorized",
+  "shape": "bool",
+  "contract_id": "CAB7JUTQ7KWPVC5C6YA5EKNHCP5QIYENO5LYA67E2GGPC5HUACKI6BXY",
+  "topics": [
+   {
+    "symbol": "set_authorized"
+   },
+   {
+    "address": "GB5RFAUMPDQV5AVWDPWIUY7SQDLLG2D6TE45MQQCGIXK4D6SJRSVDIEE"
+   },
+   {
+    "string": "dICE:GAXSGZ2JM3LNWOO4WRGADISNMWO4HQLG4QBGUZRKH5ZHL3EQBGX73ICE"
+   }
+  ],
+  "value": {
+   "bool": true
+  }
+ },
+ {
+  "name": "set_authorized",
+  "shape": "bool",
+  "contract_id": "CAB7JUTQ7KWPVC5C6YA5EKNHCP5QIYENO5LYA67E2GGPC5HUACKI6BXY",
+  "topics": [
+   {
+    "symbol": "set_authorized"
+   },
+   {
+    "address": "GB5RFAUMPDQV5AVWDPWIUY7SQDLLG2D6TE45MQQCGIXK4D6SJRSVDIEE"
+   },
+   {
+    "string": "dICE:GAXSGZ2JM3LNWOO4WRGADISNMWO4HQLG4QBGUZRKH5ZHL3EQBGX73ICE"
+   }
+  ],
+  "value": {
+   "bool": false
+  }
+ },
+ {
+  "name": "set_authorized",
+  "shape": "bool",
+  "contract_id": "CAB7JUTQ7KWPVC5C6YA5EKNHCP5QIYENO5LYA67E2GGPC5HUACKI6BXY",
+  "topics": [
+   {
+    "symbol": "set_authorized"
+   },
+   {
+    "address": "GDUSWVZEKRZ7TPNBKNBGLUOIEXRJLVXJTX63IHTJBXKRI7UKQNFJRNE6"
+   },
+   {
+    "string": "dICE:GAXSGZ2JM3LNWOO4WRGADISNMWO4HQLG4QBGUZRKH5ZHL3EQBGX73ICE"
+   }
+  ],
+  "value": {
+   "bool": true
+  }
+ }
+]

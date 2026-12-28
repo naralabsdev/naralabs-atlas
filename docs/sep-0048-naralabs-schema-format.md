@@ -86,6 +86,23 @@ Committed samples for reviewers and tests:
 
 Acceptance test: `TestDeliverable1_RegistrySampleCatalog` in `internal/module/registry/service/schema_registry_sow_test.go`.
 
+## Provenance of registry schemas (checked 2026-12-28)
+
+Not every published schema is declared by the contract itself. The table shows where each one comes from. "Declared" means the event is in the contract's `contractspecv0` custom section (SEP-0048 spec), read with `cmd/contractspec`. "Observed" means the event was seen on-chain but is not declared in the spec. "Standard" means the contract is a Stellar Asset Contract (SAC), so the schema follows the protocol event shapes (CAP-46-06 / SEP-41) and the contract has no WASM.
+
+| Contract (testnet) | Event in registry | Provenance | Notes |
+| --- | --- | --- | --- |
+| CB25X5ISYYR5MDGQPWUOMSFAW27MAZWZN34A32J22I4TBCBXV3YEPSAY | `cancel_order`, `create_order`, `open_fill` | Declared | Spec prefixes match. The spec declares 17 events in total, of which 3 are registered. Its `CreateOrder` could not be extracted (UDT param). No live events are in the RPC retention window, so field layout is not checked against live data. |
+| CB3IUO2Y5NFH7LDX5EOLA63WO7QSYJSOBMMZESLBC62DEPNQJPOYDULC | `price` | Declared | Spec `PriceFetch` has prefix `price`. The spec declares 7 events in total, of which 1 is registered. |
+| CAYPAQDKNWMHRATKU5DQ327VDHVRSIVK7UGVWT2A5SUZCUFTLUHXH2JA | `filled`, `rested`, `settled` | Observed | Spec declares 0 events. About 894,000 stored events. |
+| CAMHFJ32KHIJJIKCE35SRL37JES4QAWLFVLEAYCWVJGP2NZHU47F56F4 | `settled` | Observed | Spec declares 0 events. 17 stored events (ledgers 6311528 to 6358801). |
+| CBMLLYBHACT3Y26TOITJZB4KKAOHZPE7FMA27IQGLERESUTO5WJUOVE6 | `exposure_synced` | Observed | Spec declares 0 events. About 6,500 stored events. |
+| CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE | `exposure_synced` | Observed | Spec declares 0 events. About 45,000 stored events. An earlier check also saw `loss_received` and `pnl_settled` on-chain; those are not in the registry. |
+| CBTBKYT3OMI4LOUX3UGOZTQSGFAABHHNVRVVGI4SSX3WWNHAIGQAE6TC | `oracle_updated` | Unsupported | Spec declares 0 events, no stored events, and no events in the RPC retention window. The name has not been seen on-chain. The schema was deleted from the local testnet registry on 2026-12-28. |
+| SAC contracts (about 5,200 on mainnet, and the testnet SAC samples) | `transfer`, `mint`, `burn`, `clawback`, `approve`, `set_authorized` | Standard | Derived from the asset; the contract ID is checked against the asset, see `cmd/sacschemas`. |
+
+Consequence: claims that the registry is "SEP-0048-aligned" are true for the declared rows and the SAC rows. For the observed rows, the claim is that the shape matches what was seen on-chain, not that the contract declares it.
+
 ## API operations (demonstration)
 
 ### Publish (publish token)

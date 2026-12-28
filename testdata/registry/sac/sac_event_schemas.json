@@ -1,0 +1,38 @@
+[
+  {"version": 1, "name": "transfer", "schema_body": {"name": "transfer", "prefix_topics": ["transfer"], "data_format": "single_value", "params": [
+    {"name": "from", "type": "address", "location": "topic"},
+    {"name": "to", "type": "address", "location": "topic"},
+    {"name": "asset", "type": "string", "location": "topic"},
+    {"name": "amount", "type": "i128", "location": "data"}]}},
+  {"version": 2, "name": "transfer", "schema_body": {"name": "transfer", "prefix_topics": ["transfer"], "data_format": "map", "params": [
+    {"name": "from", "type": "address", "location": "topic"},
+    {"name": "to", "type": "address", "location": "topic"},
+    {"name": "asset", "type": "string", "location": "topic"},
+    {"name": "amount", "type": "i128", "location": "data"}]}},
+  {"version": 3, "name": "mint", "schema_body": {"name": "mint", "prefix_topics": ["mint"], "data_format": "single_value", "params": [
+    {"name": "to", "type": "address", "location": "topic"},
+    {"name": "asset", "type": "string", "location": "topic"},
+    {"name": "amount", "type": "i128", "location": "data"}]}},
+  {"version": 4, "name": "mint", "schema_body": {"name": "mint", "prefix_topics": ["mint"], "data_format": "map", "params": [
+    {"name": "to", "type": "address", "location": "topic"},
+    {"name": "asset", "type": "string", "location": "topic"},
+    {"name": "amount", "type": "i128", "location": "data"}]}},
+  {"version": 5, "name": "burn", "schema_body": {"name": "burn", "prefix_topics": ["burn"], "data_format": "single_value", "params": [
+    {"name": "from", "type": "address", "location": "topic"},
+    {"name": "asset", "type": "string", "location": "topic"},
+    {"name": "amount", "type": "i128", "location": "data"}]}},
+  {"version": 6, "name": "clawback", "schema_body": {"name": "clawback", "prefix_topics": ["clawback"], "data_format": "single_value", "params": [
+    {"name": "from", "type": "address", "location": "topic"},
+    {"name": "asset", "type": "string", "location": "topic"},
+    {"name": "amount", "type": "i128", "location": "data"}]}},
+  {"version": 7, "name": "approve", "schema_body": {"name": "approve", "prefix_topics": ["approve"], "data_format": "vec", "params": [
+    {"name": "from", "type": "address", "location": "topic"},
+    {"name": "spender", "type": "address", "location": "topic"},
+    {"name": "asset", "type": "string", "location": "topic"},
+    {"name": "amount", "type": "i128", "location": "data", "vec_index": 0},
+    {"name": "live_until_ledger", "type": "u32", "location": "data", "vec_index": 1}]}},
+  {"version": 8, "name": "set_authorized", "schema_body": {"name": "set_authorized", "prefix_topics": ["set_authorized"], "data_format": "single_value", "params": [
+    {"name": "id", "type": "address", "location": "topic"},
+    {"name": "asset", "type": "string", "location": "topic"},
+    {"name": "authorize", "type": "bool", "location": "data"}]}}
+]

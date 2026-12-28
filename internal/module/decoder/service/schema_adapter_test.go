@@ -53,3 +53,8 @@ func TestSchemaAdapterDoesNotCacheErrors(t *testing.T) {
 		t.Fatalf("db calls=%d, want 2", repo.calls)
 	}
 }
+
+// ListDecodableByContract mirrors ListByContract for the decoder's schema lookup.
+func (c *countingSchemaReader) ListDecodableByContract(ctx context.Context, network, contractID string) ([]registermodel.EventSchema, error) {
+	return c.ListByContract(ctx, network, contractID)
+}

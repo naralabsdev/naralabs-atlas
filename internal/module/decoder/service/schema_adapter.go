@@ -27,6 +27,7 @@ type cachedSchemaList struct {
 
 type SchemaReader interface {
 	ListByContract(ctx context.Context, network, contractID string) ([]registermodel.EventSchema, error)
+	ListDecodableByContract(ctx context.Context, network, contractID string) ([]registermodel.EventSchema, error)
 	GetEventSchema(ctx context.Context, network, contractID, eventName string, version int) (registermodel.EventSchema, error)
 }
 
@@ -51,6 +52,37 @@ func (a *SchemaRepositoryAdapter) ListByContract(
 	a.mu.Unlock()
 
 	schemas, err := a.repo.ListByContract(ctx, network, contractID)
+	if err != nil {
+		return nil, err
+	}
+
+	a.mu.Lock()
+	if a.lists == nil {
+		a.lists = make(map[string]cachedSchemaList)
+	}
+	a.lists[key] = cachedSchemaList{schemas: schemas, expires: now.Add(schemaListTTL)}
+	a.mu.Unlock()
+	return schemas, nil
+}
+
+// ListDecodableByContract returns every published schema version for the contract,
+// cached for schemaListTTL. The decoder tries each version, so an event name with
+// several shapes is decoded whichever shape the chain uses.
+func (a *SchemaRepositoryAdapter) ListDecodableByContract(
+	ctx context.Context,
+	network, contractID string,
+) ([]registermodel.EventSchema, error) {
+	key := "decodable\x00" + network + "\x00" + contractID
+	now := time.Now()
+
+	a.mu.Lock()
+	if c, ok := a.lists[key]; ok && now.Before(c.expires) {
+		a.mu.Unlock()
+		return c.schemas, nil
+	}
+	a.mu.Unlock()
+
+	schemas, err := a.repo.ListDecodableByContract(ctx, network, contractID)
 	if err != nil {
 		return nil, err
 	}

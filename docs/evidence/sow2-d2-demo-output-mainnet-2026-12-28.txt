@@ -1,0 +1,70 @@
+
+== 1. Watch configuration ==
+watch contract: CC6ND3DVRKSSYAZVNRF63XPZUDMPCQPHCMQSTY6FHNM6ZIAAMDOLRENJ
+watch event:    transfer
+ Image naralabs-atlas-atlas Building 
+ Image naralabs-atlas-atlas Built 
+ Container naralabs-redis Running 
+ Container naralabs-postgres Running 
+ Container naralabs-clickhouse Running 
+ Container naralabs-atlas-worker Recreate 
+ Container naralabs-atlas-worker Recreated 
+ Container naralabs-clickhouse Waiting 
+ Container naralabs-postgres Waiting 
+ Container naralabs-redis Waiting 
+ Container naralabs-clickhouse Healthy 
+ Container naralabs-redis Healthy 
+ Container naralabs-postgres Healthy 
+ Container naralabs-atlas-worker Starting 
+ Container naralabs-atlas-worker Started 
+worker recreated with the watch config at 2026-12-28T08:20:33Z; waiting 150s for new ledgers
+events ingested since watch applied: 12
+event types among them: ['transfer']
+OK: only 'transfer' events are stored for the watched contract
+
+== 2. Pick a fixed ledger range from a stored transfer event ==
+event: 0284459772823437312-0000000004
+ledger range: 66230952-66230952
+
+== 3. Decoded output before the schema change (v1) ==
+decoded_event_name: transfer
+schema_version:     1
+decoded_fields:     {"amount": "141956", "asset": "TREAD:GANMKTF7SVYEHZ4CTLRKT2MG2OUJNDEA3JGZGTUTHQZOZSWJHHUF6VLM", "from": "GD77RS525TLPXBSFTZSHDEVDSCDO3NQBTATLRJQVHBOTKUC2PMGPTQEF", "to": "LB7QRWVFR7POBLHO6LXEYTUFVW5WM3QXRTKE34I6DQC4RKYLIBHZAZOZ"}
+
+== 4. Publish a new version (the single data field renamed to fee_amount) ==
+archived published versions: 0f09ba8f-0d65-4cb5-ac95-be8641023938 0c8ba7b4-9319-414f-9c74-289434b0371b 
+new version published: v3 (e0855735-4348-413b-a02c-d9d893bfcec8)
+
+== 5. Replay the fixed ledger range ==
+{"time":"2026-12-28T08:24:43.602984084Z","level":"INFO","msg":"decoder replay completed","network":"mainnet","from_ledger":66230952,"to_ledger":66230952,"events":4,"semantic":true,"scval_failures":0}
+
+== 6. Decoded output after the schema change (v3) ==
+decoded_event_name: transfer
+schema_version:     3
+decoded_fields:     {"asset": "TREAD:GANMKTF7SVYEHZ4CTLRKT2MG2OUJNDEA3JGZGTUTHQZOZSWJHHUF6VLM", "fee_amount": "141956", "from": "GD77RS525TLPXBSFTZSHDEVDSCDO3NQBTATLRJQVHBOTKUC2PMGPTQEF", "to": "LB7QRWVFR7POBLHO6LXEYTUFVW5WM3QXRTKE34I6DQC4RKYLIBHZAZOZ"}
+OK: replay reproduced the v3 decoded output
+
+== 7. Revert: remove v3, publish the previous versions again, replay, check v1 returns ==
+{"time":"2026-12-28T08:24:47.430182999Z","level":"INFO","msg":"decoder replay completed","network":"mainnet","from_ledger":66230952,"to_ledger":66230952,"events":8,"semantic":true,"scval_failures":0}
+schema_version:     1
+decoded_fields:     {"amount": "141956", "asset": "TREAD:GANMKTF7SVYEHZ4CTLRKT2MG2OUJNDEA3JGZGTUTHQZOZSWJHHUF6VLM", "from": "GD77RS525TLPXBSFTZSHDEVDSCDO3NQBTATLRJQVHBOTKUC2PMGPTQEF", "to": "LB7QRWVFR7POBLHO6LXEYTUFVW5WM3QXRTKE34I6DQC4RKYLIBHZAZOZ"}
+OK: revert returned to schema v1
+
+DONE: watch and replay demo finished.
+
+== Restore worker to all contracts and all events ==
+ Container naralabs-postgres Running 
+ Container naralabs-clickhouse Running 
+ Container naralabs-redis Running 
+ Container naralabs-atlas-worker Recreate 
+ Container naralabs-atlas-worker Recreated 
+ Container naralabs-clickhouse Waiting 
+ Container naralabs-postgres Waiting 
+ Container naralabs-redis Waiting 
+ Container naralabs-redis Healthy 
+ Container naralabs-postgres Healthy 
+ Container naralabs-clickhouse Healthy 
+ Container naralabs-atlas-worker Starting 
+ Container naralabs-atlas-worker Started 
+worker restored to default scope
+exit=0

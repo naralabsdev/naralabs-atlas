@@ -1,0 +1,40 @@
+
+== 1. Watch configuration ==
+watch contract: CB23WRDQWGSP6YPMY4UV5C4OW5CBTXKYN3XEATG7KJEZCXMJBYEHOUOV
+watch event:    transfer
+ Image naralabs-atlas-atlas Building 
+ Image naralabs-atlas-atlas Built 
+ Container naralabs-redis Running 
+ Container naralabs-postgres Running 
+ Container naralabs-clickhouse Running 
+ Container naralabs-atlas-worker Recreate 
+ Container naralabs-atlas-worker Recreated 
+ Container naralabs-clickhouse Waiting 
+ Container naralabs-postgres Waiting 
+ Container naralabs-redis Waiting 
+ Container naralabs-clickhouse Healthy 
+ Container naralabs-redis Healthy 
+ Container naralabs-postgres Healthy 
+ Container naralabs-atlas-worker Starting 
+ Container naralabs-atlas-worker Started 
+worker recreated with the watch config at 2026-12-28T07:57:07Z; waiting 90s for new ledgers
+events ingested since watch applied: 0
+event types among them: []
+no new events yet; increase SETTLE_SECONDS and rerun
+FAIL: watch scope check
+
+== Restore worker to all contracts and all events ==
+ Container naralabs-redis Running 
+ Container naralabs-postgres Running 
+ Container naralabs-clickhouse Running 
+ Container naralabs-atlas-worker Recreate 
+ Container naralabs-atlas-worker Recreated 
+ Container naralabs-clickhouse Waiting 
+ Container naralabs-postgres Waiting 
+ Container naralabs-redis Waiting 
+ Container naralabs-postgres Healthy 
+ Container naralabs-clickhouse Healthy 
+ Container naralabs-redis Healthy 
+ Container naralabs-atlas-worker Starting 
+ Container naralabs-atlas-worker Started 
+worker restored to default scope

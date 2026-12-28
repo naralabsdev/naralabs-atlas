@@ -78,3 +78,43 @@ func TestReplayServiceAdvancesThroughDenseLedgers(t *testing.T) {
 		t.Fatalf("too many range queries: %d", repo.calls)
 	}
 }
+
+// A single ledger with more events than the batch size must be replayed whole.
+// Mainnet ledgers can hold well over 500 Soroban events; before the fix, the
+// replay read the first batch of such a ledger and moved on, leaving the rest
+// of its events un-decoded and never re-upserted.
+func TestReplayServiceReplaysLedgerLargerThanBatchWhole(t *testing.T) {
+	const big = 1200
+	var all []model.ContractEvent
+	for i := 0; i < big; i++ {
+		all = append(all, model.ContractEvent{
+			ID:         fmt.Sprintf("big-%d", i),
+			Network:    "testnet",
+			ContractID: "C1",
+			Ledger:     7,
+			TopicsXDR:  []string{},
+		})
+	}
+	all = append(all, model.ContractEvent{ID: "after", Network: "testnet", ContractID: "C1", Ledger: 8, TopicsXDR: []string{}})
+
+	cfg := testConfig()
+	cfg.Replay.BatchSize = 500
+	repo := &pagingEventRepo{fakeEventRepo: &fakeEventRepo{}, all: all}
+	svc := NewReplayService(cfg, testLogger(), repo, &fakeDerivedRepo{}, nil)
+
+	if err := svc.Run(context.Background(), 1, 10); err != nil {
+		t.Fatal(err)
+	}
+	seen := make(map[string]bool, len(all))
+	for _, e := range repo.events {
+		seen[e.ID] = true
+	}
+	for i := 0; i < big; i++ {
+		if id := fmt.Sprintf("big-%d", i); !seen[id] {
+			t.Fatalf("event %s of the large ledger was never replayed", id)
+		}
+	}
+	if !seen["after"] {
+		t.Fatal("event in the following ledger was not replayed")
+	}
+}

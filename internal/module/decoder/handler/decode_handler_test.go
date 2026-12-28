@@ -146,3 +146,8 @@ func TestHandlePlaygroundDecodeSuccess(t *testing.T) {
 		t.Fatalf("status=%s", out.Body.DecodeStatus)
 	}
 }
+
+// ListDecodableByContract mirrors ListByContract for the decoder's schema lookup.
+func (h handlerSchemaStub) ListDecodableByContract(ctx context.Context, network, contractID string) ([]registermodel.EventSchema, error) {
+	return h.ListByContract(ctx, network, contractID)
+}

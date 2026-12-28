@@ -1,0 +1,18 @@
+
+== 1. Watch configuration ==
+watch contract: CC6ND3DVRKSSYAZVNRF63XPZUDMPCQPHCMQSTY6FHNM6ZIAAMDOLRENJ
+watch event:    transfer
+ Image naralabs-atlas-atlas Building 
+
+== Restore worker to all contracts and all events ==
+ Container naralabs-redis Running 
+ Container naralabs-postgres Running 
+ Container naralabs-clickhouse Running 
+ Container naralabs-atlas-worker Running 
+ Container naralabs-redis Waiting 
+ Container naralabs-postgres Waiting 
+ Container naralabs-clickhouse Waiting 
+ Container naralabs-postgres Healthy 
+ Container naralabs-redis Healthy 
+ Container naralabs-clickhouse Healthy 
+worker restored to default scope

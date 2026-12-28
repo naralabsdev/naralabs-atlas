@@ -38,8 +38,6 @@ INSERT INTO event_schemas (contract_id, network, event_name, version, schema_bod
 -- 7) Reflector-style oracle
 ('CB3IUO2Y5NFH7LDX5EOLA63WO7QSYJSOBMMZESLBC62DEPNQJPOYDULC', 'testnet', 'price', 1, '{"name":"price","prefix_topics":["price"],"params":[{"name":"asset","type":"symbol","location":"topic"},{"name":"price","type":"i128","location":"data"}]}', 'NaraLabs community catalog (Reflector oracle)', '13b21dc5-ff89-48b6-814e-e30b958a77fc', 'verified', 'published'),
 
--- 8) Oracle feed updates
-('CBTBKYT3OMI4LOUX3UGOZTQSGFAABHHNVRVVGI4SSX3WWNHAIGQAE6TC', 'testnet', 'oracle_updated', 1, '{"name":"oracle_updated","prefix_topics":["oracle_updated"],"params":[{"name":"feed","type":"symbol","location":"topic"}]}', 'NaraLabs community catalog (oracle feed)', '13b21dc5-ff89-48b6-814e-e30b958a77fc', 'verified', 'published'),
 
 -- 9) Second Blend backstop module
 ('CBMLLYBHACT3Y26TOITJZB4KKAOHZPE7FMA27IQGLERESUTO5WJUOVE6', 'testnet', 'exposure_synced', 1, '{"name":"exposure_synced","prefix_topics":["exposure_synced"],"params":[{"name":"pool","type":"address","location":"topic"}]}', 'NaraLabs community catalog (Blend backstop module)', '13b21dc5-ff89-48b6-814e-e30b958a77fc', 'verified', 'published'),

@@ -27,11 +27,4 @@ WHERE network = 'testnet'
   AND event_name = 'price'
   AND contract_id = 'CB3IUO2Y5NFH7LDX5EOLA63WO7QSYJSOBMMZESLBC62DEPNQJPOYDULC';
 
-UPDATE event_schemas
-SET schema_body = '{"name":"oracle_updated","prefix_topics":["oracle_updated"],"data_format":"single_value","params":[{"name":"feed","type":"symbol","location":"topic"},{"name":"price","type":"i128","location":"data"}]}',
-    updated_at = now()
-WHERE network = 'testnet'
-  AND event_name = 'oracle_updated'
-  AND contract_id = 'CBTBKYT3OMI4LOUX3UGOZTQSGFAABHHNVRVVGI4SSX3WWNHAIGQAE6TC';
-
 COMMIT;

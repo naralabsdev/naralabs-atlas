@@ -1,0 +1,69 @@
+
+== 1. Watch configuration ==
+watch contract: CC6ND3DVRKSSYAZVNRF63XPZUDMPCQPHCMQSTY6FHNM6ZIAAMDOLRENJ
+watch event:    transfer
+ Image naralabs-atlas-atlas Building 
+ Image naralabs-atlas-atlas Built 
+ Container naralabs-postgres Running 
+ Container naralabs-clickhouse Running 
+ Container naralabs-redis Running 
+ Container naralabs-atlas-worker Recreate 
+ Container naralabs-atlas-worker Recreated 
+ Container naralabs-clickhouse Waiting 
+ Container naralabs-postgres Waiting 
+ Container naralabs-redis Waiting 
+ Container naralabs-redis Healthy 
+ Container naralabs-clickhouse Healthy 
+ Container naralabs-postgres Healthy 
+ Container naralabs-atlas-worker Starting 
+ Container naralabs-atlas-worker Started 
+worker recreated with the watch config at 2026-12-28T08:12:39Z; waiting 150s for new ledgers
+events ingested since watch applied: 10
+event types among them: ['transfer']
+OK: only 'transfer' events are stored for the watched contract
+
+== 2. Pick a fixed ledger range from a stored transfer event ==
+event: 0284459416340992000-0000000004
+ledger range: 66230869-66230869
+
+== 3. Decoded output before the schema change (v1) ==
+decoded_event_name: transfer
+schema_version:     1
+decoded_fields:     {"amount": "272126", "asset": "TREAD:GANMKTF7SVYEHZ4CTLRKT2MG2OUJNDEA3JGZGTUTHQZOZSWJHHUF6VLM", "from": "GD77RS525TLPXBSFTZSHDEVDSCDO3NQBTATLRJQVHBOTKUC2PMGPTQEF", "to": "LD75ZFWRWMHUYB2BRGIOFKRU7ODMOMZINJMMUWEWC6DZLVYSDX5QAY4D"}
+
+== 4. Publish a new version (the single data field renamed to fee_amount) ==
+archived published versions: 0f09ba8f-0d65-4cb5-ac95-be8641023938 0c8ba7b4-9319-414f-9c74-289434b0371b UPDATE 2 
+new version published: v3 (6455decb-30fe-4179-9338-4b3e5fd1594c)
+
+== 5. Replay the fixed ledger range ==
+{"time":"2026-12-28T08:17:30.299358384Z","level":"INFO","msg":"decoder replay completed","network":"mainnet","from_ledger":66230869,"to_ledger":66230869,"events":2,"semantic":true,"scval_failures":0}
+
+== 6. Decoded output after the schema change (v3) ==
+decoded_event_name: transfer
+schema_version:     3
+decoded_fields:     {"asset": "TREAD:GANMKTF7SVYEHZ4CTLRKT2MG2OUJNDEA3JGZGTUTHQZOZSWJHHUF6VLM", "fee_amount": "272126", "from": "GD77RS525TLPXBSFTZSHDEVDSCDO3NQBTATLRJQVHBOTKUC2PMGPTQEF", "to": "LD75ZFWRWMHUYB2BRGIOFKRU7ODMOMZINJMMUWEWC6DZLVYSDX5QAY4D"}
+OK: replay reproduced the v3 decoded output
+
+== 7. Revert: remove v3, publish the previous versions again, replay, check v1 returns ==
+ERROR:  invalid input syntax for type uuid: "UPDATE"
+LINE 1: ...641023938','0c8ba7b4-9319-414f-9c74-289434b0371b','UPDATE','...
+                                                             ^
+ERROR:  invalid input syntax for type uuid: "UPDATE"
+LINE 1: ...641023938','0c8ba7b4-9319-414f-9c74-289434b0371b','UPDATE','...
+                                                             ^
+
+== Restore worker to all contracts and all events ==
+ Container naralabs-clickhouse Running 
+ Container naralabs-redis Running 
+ Container naralabs-postgres Running 
+ Container naralabs-atlas-worker Recreate 
+ Container naralabs-atlas-worker Recreated 
+ Container naralabs-clickhouse Waiting 
+ Container naralabs-postgres Waiting 
+ Container naralabs-redis Waiting 
+ Container naralabs-clickhouse Healthy 
+ Container naralabs-redis Healthy 
+ Container naralabs-postgres Healthy 
+ Container naralabs-atlas-worker Starting 
+ Container naralabs-atlas-worker Started 
+worker restored to default scope

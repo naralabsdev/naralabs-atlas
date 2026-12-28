@@ -20,6 +20,7 @@ var ErrBatchTooLarge = errors.New("BATCH_TOO_LARGE")
 
 type SchemaLookup interface {
 	ListByContract(ctx context.Context, network, contractID string) ([]registermodel.EventSchema, error)
+	ListDecodableByContract(ctx context.Context, network, contractID string) ([]registermodel.EventSchema, error)
 	GetEventSchema(ctx context.Context, network, contractID, eventName string, version int) (registermodel.EventSchema, error)
 }
 
@@ -141,7 +142,7 @@ func (s *DecodeService) resolveSchema(
 		return schema, true, nil
 	}
 
-	schemas, err := s.schemas.ListByContract(ctx, network, contractID)
+	schemas, err := s.schemas.ListDecodableByContract(ctx, network, contractID)
 	if err != nil {
 		return registermodel.EventSchema{}, false, err
 	}

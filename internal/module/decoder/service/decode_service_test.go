@@ -231,3 +231,8 @@ func TestDecodeServiceBatchTooLarge(t *testing.T) {
 		t.Fatalf("err=%v", err)
 	}
 }
+
+// ListDecodableByContract mirrors ListByContract for the decoder's schema lookup.
+func (s *stubSchemaLookup) ListDecodableByContract(ctx context.Context, network, contractID string) ([]registermodel.EventSchema, error) {
+	return s.ListByContract(ctx, network, contractID)
+}

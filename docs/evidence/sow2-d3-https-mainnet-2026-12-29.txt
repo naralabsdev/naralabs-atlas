@@ -1,0 +1,30 @@
+SOW 2 D3: public HTTPS delivery test on mainnet
+Date: 2026-12-29 08:21-08:42 UTC
+Stack: local naralabs-atlas (mainnet ingest, catching up to head), receiver on the laptop behind a temporary Cloudflare quick tunnel (cloudflared 2026.12.2).
+Endpoint: HTTPS URL, default settings (WEBHOOK_ALLOW_HTTP=false, WEBHOOK_ALLOW_PRIVATE_TARGETS=false).
+Contracts (mainnet): CC6ND3DVRKSSYAZVNRF63XPZUDMPCQPHCMQSTY6FHNM6ZIAAMDOLRENJ, CD4Q3ZV4AME7J2O3AWZKXUW7YUS65KPAEBKEPM6SRXYDPOR43JIOZ2NF, CDZM2IBG3VFZ7O3KOWSUFV7GV7CM7A5UV5VWW3A5IMEYNKXCGYUF54OL (decoded), CBOOCGZSVRSZFRE4U2NWR2B4RXYVJWRCBTGOUD2JPI2TDJPWMTJX7FZP (raw, no schema).
+
+== 1. receiver on 127.0.0.1:9101
+== 2. Cloudflare quick tunnel
+public URL host: preparing-incidence-uncertainty-trials.trycloudflare.com
+== 3. demo account (verified through psql, as in webhook-demo.sh)
+register returned an error (verification email not sent locally); continuing
+== 4. register webhook to the public HTTPS URL
+active: True | contracts: 4 | start_ledger: 66242419
+== 5. wait up to 1200s for deliveries
+== 6. receiver check: signatures and payloads
+requests received: 980 | bad signatures: 0
+payload types: {'event.decoded': 826, 'event.raw': 154} | distinct contracts: 4 | distinct events: 980
+all request headers over HTTPS: ['Content-Type', 'User-Agent', 'X-Naralabs-Delivery', 'X-Naralabs-Event-Type', 'X-Naralabs-Signature']
+delivery log statuses: {'pending': 200} | attempts>1 delivered: 0
+== 7. pause endpoint, stop tunnel and receiver (processes started by this script)
+paused, active = False
+webhook_id=dd528b22-b7ad-4c61-8121-7cf9ec40f6a7 user_id=bcc27cf7-b27f-4807-86b7-dce1168061e0 delivery_log=/tmp/claude-1000/s/756058714791/scratchpad/https-test/deliveries-20261229082144.json receiver_log=/tmp/claude-1000/s/756058714791/scratchpad/https-test/receiver-20261229082144.jsonl
+done
+
+Final counts (database, endpoint dd528b22):
+  delivered|980
+  pending|2224
+  delivered on attempt 1 with HTTP 200: 980; retries: 0; 5xx answers from the receiver: 0
+Note: 2224 deliveries were still pending when the endpoint was paused; they were not sent.
+Two earlier attempts on the same day (endpoints 9c95bcc3 and 6837772a) were paused without any deliveries; the second used testnet contract IDs by mistake, which was corrected before this run.

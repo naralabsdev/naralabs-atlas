@@ -81,7 +81,11 @@ done
 echo "receiver pid ${RECEIVER_PID} on ${RECEIVER_BIND}:${RECEIVER_PORT} (worker reaches it as host.docker.internal), log ${RECEIVER_LOG}"
 
 step "3. Demo account and API key"
-post_json "${BASE_URL}/v1/auth/register" -d "{\"email\":\"${DEMO_EMAIL}\",\"password\":\"${DEMO_PASSWORD}\"}" >/dev/null
+# The server creates the user first and then sends a verification email. The local
+# stack's email provider only sends to the owner's address, so the call can return 500
+# after the user row exists. The account is verified below, so that case is not fatal.
+post_json "${BASE_URL}/v1/auth/register" -d "{\"email\":\"${DEMO_EMAIL}\",\"password\":\"${DEMO_PASSWORD}\"}" >/dev/null \
+  || echo "register returned an error (verification email not sent by the local stack); continuing with the created account"
 USER_ID="$(psql_q "SELECT id FROM users WHERE email = '${DEMO_EMAIL}'")"
 psql_q "UPDATE users SET email_verified_at = NOW() WHERE id = '${USER_ID}'" >/dev/null
 TOKEN="$(post_json "${BASE_URL}/v1/auth/login" -d "{\"email\":\"${DEMO_EMAIL}\",\"password\":\"${DEMO_PASSWORD}\"}" | python3 -c "import sys,json; print(json.load(sys.stdin)['token'])")"

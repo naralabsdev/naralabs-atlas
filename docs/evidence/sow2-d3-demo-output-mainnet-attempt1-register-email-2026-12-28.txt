@@ -1,0 +1,12 @@
+
+== 1. Preconditions ==
+{"$schema":"http://127.0.0.1:8080/schemas/HealthOutputBody.json","status":"ok"}
+
+last_ingested_ledger: 66231920  lag: 0
+
+== 2. Start local receiver (answers 500 on every 4th request to show retries) ==
+receiver pid 443168 on 172.17.0.1:9101 (worker reaches it as host.docker.internal), log /tmp/tmp.IvNeA192FF/receiver.jsonl
+
+== 3. Demo account and API key ==
+curl: (22) The requested URL returned error: 500
+exit=22

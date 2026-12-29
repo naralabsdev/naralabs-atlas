@@ -47,7 +47,7 @@ The intake budget is off by default (`INGEST_DAILY_EVENT_BUDGET=0`). When it is 
 Operator visibility is on `/v1/stats`, not `/health`.
 
 ```bash
-curl -s "http://localhost:8080/v1/stats?network=testnet" | jq
+curl -s "http://localhost:8080/v1/stats?network=mainnet" | jq
 ```
 
 | Field | Meaning |
@@ -87,18 +87,18 @@ The cursor is not reset by a reload or a restart. The worker continues from the 
 
 ### Watch example
 
-Index one token contract and keep only its `fee` events:
+Index one token contract (mainnet, TREAD) and keep only its `transfer` events:
 
 ```bash
 # .env (host worker) or the shell (Docker Compose interpolates these into the worker environment)
-WATCHED_CONTRACTS=CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
-WATCHED_EVENTS=fee
+WATCHED_CONTRACTS=CC6ND3DVRKSSYAZVNRF63XPZUDMPCQPHCMQSTY6FHNM6ZIAAMDOLRENJ
+WATCHED_EVENTS=transfer
 
 # Docker Compose: recreate the worker so the new environment is applied
-WATCHED_CONTRACTS=CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC WATCHED_EVENTS=fee docker compose up -d atlas
+WATCHED_CONTRACTS=CC6ND3DVRKSSYAZVNRF63XPZUDMPCQPHCMQSTY6FHNM6ZIAAMDOLRENJ WATCHED_EVENTS=transfer docker compose up -d atlas
 ```
 
-Check that the scope applied: after a few minutes, `GET /v1/contracts/<CONTRACT_ID>/events?network=testnet` returns only `event_type` `fee` for events ingested since the change. `scripts/watch-replay-demo.sh` runs this check and then restores the default scope.
+Check that the scope applied: after a few minutes, `GET /v1/contracts/<CONTRACT_ID>/events?network=mainnet` returns only `event_type` `transfer` for events ingested since the change. `scripts/watch-replay-demo.sh` runs this check and then restores the default scope. The script defaults to testnet; for mainnet pass `NETWORK=mainnet WATCH_CONTRACT=CC6ND3DVRKSSYAZVNRF63XPZUDMPCQPHCMQSTY6FHNM6ZIAAMDOLRENJ WATCH_EVENT=transfer`.
 
 Limits from the Stellar RPC, enforced by the indexer:
 - Up to 5 contract IDs per RPC filter, and up to 5 filters per request. Contracts are grouped by their event-name set, then split into requests of 25 contracts (`stellar.BuildWatchBatches`).
@@ -189,23 +189,23 @@ Replay is idempotent. Re-running the same range produces the same rows.
 To verify a replay, query the same event before and after:
 
 ```bash
-curl -s "http://localhost:8080/v1/events?network=testnet&decode_status=decoded&page_size=5" | jq
+curl -s "http://localhost:8080/v1/events?network=mainnet&decode_status=decoded&page_size=5" | jq
 ```
 
 ## 8. Querying indexed events
 
 ```bash
 # All events, with paging
-curl -s "http://localhost:8080/v1/events?network=testnet&page=1&page_size=20"
+curl -s "http://localhost:8080/v1/events?network=mainnet&page=1&page_size=20"
 
 # Only decoded events
-curl -s "http://localhost:8080/v1/events?network=testnet&decode_status=decoded"
+curl -s "http://localhost:8080/v1/events?network=mainnet&decode_status=decoded"
 
 # Only raw events (no matching schema)
-curl -s "http://localhost:8080/v1/events?network=testnet&decode_status=raw"
+curl -s "http://localhost:8080/v1/events?network=mainnet&decode_status=raw"
 
 # Events for one contract, filtered by event type
-curl -s "http://localhost:8080/v1/contracts/<CONTRACT_ID>/events?network=testnet&event_type=transfer"
+curl -s "http://localhost:8080/v1/contracts/<CONTRACT_ID>/events?network=mainnet&event_type=transfer"
 ```
 
 `page` is 1-based, and `page_size` is capped at 100.

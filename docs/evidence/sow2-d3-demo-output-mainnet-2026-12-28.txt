@@ -1,0 +1,141 @@
+
+== 1. Preconditions ==
+{"$schema":"http://127.0.0.1:8080/schemas/HealthOutputBody.json","status":"ok"}
+
+last_ingested_ledger: 66231945  lag: 1
+
+== 2. Start local receiver (answers 500 on every 4th request to show retries) ==
+receiver pid 445467 on 172.17.0.1:9101 (worker reaches it as host.docker.internal), log /tmp/tmp.ADJkWlprSU/receiver.jsonl
+
+== 3. Demo account and API key ==
+curl: (22) The requested URL returned error: 500
+register returned an error (verification email not sent by the local stack); continuing with the created account
+demo user 62cb3516-5c71-4e99-82a5-176667440210 verified; API key prefix nl_api_2069c...
+
+== 4. Register webhook (authenticated with the API key) ==
+id:            4c12d73e-cc26-44b3-bcde-e03e06b6a995
+url:           http://host.docker.internal:9101/naralabs/events
+contract_ids:  4 contracts
+start_ledger:  66231946
+active:        True
+secret:        whsec_SLgQ... (shown once)
+
+== 5. Management: list, pause, resume ==
+registrations listed: 1
+paused, active = False
+resumed, active = True
+
+== 6. Wait for deliveries (up to 900s) ==
+received=0 distinct_contracts=0 retried_then_delivered=0 raw=0
+received=0 distinct_contracts=0 retried_then_delivered=0 raw=0
+received=0 distinct_contracts=0 retried_then_delivered=0 raw=0
+received=0 distinct_contracts=0 retried_then_delivered=0 raw=0
+received=0 distinct_contracts=0 retried_then_delivered=0 raw=0
+received=0 distinct_contracts=0 retried_then_delivered=0 raw=0
+received=0 distinct_contracts=0 retried_then_delivered=0 raw=0
+received=0 distinct_contracts=0 retried_then_delivered=0 raw=0
+received=0 distinct_contracts=0 retried_then_delivered=0 raw=0
+received=0 distinct_contracts=0 retried_then_delivered=0 raw=0
+received=0 distinct_contracts=0 retried_then_delivered=0 raw=0
+received=0 distinct_contracts=0 retried_then_delivered=0 raw=0
+received=0 distinct_contracts=0 retried_then_delivered=0 raw=0
+received=0 distinct_contracts=0 retried_then_delivered=0 raw=0
+received=21 distinct_contracts=3 retried_then_delivered=0 raw=8
+received=21 distinct_contracts=3 retried_then_delivered=0 raw=8
+received=21 distinct_contracts=3 retried_then_delivered=0 raw=8
+received=21 distinct_contracts=3 retried_then_delivered=0 raw=8
+received=21 distinct_contracts=3 retried_then_delivered=0 raw=8
+received=21 distinct_contracts=3 retried_then_delivered=0 raw=8
+received=21 distinct_contracts=3 retried_then_delivered=0 raw=8
+received=21 distinct_contracts=3 retried_then_delivered=0 raw=8
+received=21 distinct_contracts=3 retried_then_delivered=0 raw=8
+received=58 distinct_contracts=4 retried_then_delivered=0 raw=11
+received=58 distinct_contracts=4 retried_then_delivered=0 raw=11
+received=58 distinct_contracts=4 retried_then_delivered=0 raw=11
+received=58 distinct_contracts=4 retried_then_delivered=0 raw=11
+received=58 distinct_contracts=4 retried_then_delivered=0 raw=11
+received=58 distinct_contracts=4 retried_then_delivered=0 raw=11
+received=58 distinct_contracts=4 retried_then_delivered=0 raw=11
+received=96 distinct_contracts=4 retried_then_delivered=5 raw=15
+
+== 7. Delivery log (newest 200 rows) ==
+rows: 156 by status: {'pending': 60, 'delivered': 96} by kind: {'decoded': 136, 'raw': 20}
+delivered after a retry: 5
+  event 0284464093560184839-0000000000 attempts 2 status delivered last_error -
+  event 0284464084970156038-0000000000 attempts 2 status delivered last_error -
+
+== 8. Receiver check: signatures, payloads, dedupe ==
+requests received:           127 ( 31 answered 500 on purpose )
+bad signatures (HMAC or skew > 300s at receipt): 0
+event types received:        {'event.decoded': 81, 'event.raw': 15}
+distinct contracts received: 4
+distinct events received:    96
+delivered events not seen by receiver: 0
+events answered 500 then delivered on retry: 5
+
+== 9. Raw fallback payload (event with no registered schema) ==
+{
+  "type": "event.raw",
+  "event": {
+    "id": "0284464046315859968-0000000001",
+    "value": {
+      "i128": "946197"
+    },
+    "ledger": 66231947,
+    "topics": [
+      {
+        "symbol": "transfer"
+      },
+      {
+        "address": "CDL5H2BZTIPBPIKJ2NOILZQYZRZE553H3SZX47DDBYEBXSWXIHZLGA2C"
+      },
+      {
+        "address": "GAUUNG3AOJOEGHVKCT2RY6MJNSUXANY22R76Z742AXK4CKLXENYT2XW3"
+      }
+    ],
+    "decoded": false,
+    "txn_hash": "ce3923671b44fb0df65c96bfc05e5177968a662b957b345e429b48f48551108b",
+    "event_name": "transfer",
+    "contract_id": "CBIJBDNZNF4X35BJ4FFZWCDBSCKOP5NB4PLG4SNENRMLAPYG4P5FM6VN"
+  },
+  "network": "mainnet",
+  "created_at": "2026-12-28T09:47:06.508842449Z",
+  "endpoint_id": "4c12d73e-cc26-44b3-bcde-e03e06b6a995"
+}
+
+== 10. Same event in the read API ==
+webhook delivery for event 0284464222409969664-0000000000:
+{
+  "type": "event.decoded",
+  "event": {
+    "id": "0284464222409969664-0000000000",
+    "ledger": 66231988,
+    "decoded": true,
+    "txn_hash": "27192f81687e362c13ee7ada83b5f13a976b6050f95016c9f6022145dec9e91e",
+    "event_name": "mint",
+    "contract_id": "CBG4QGCVAAMHJYQJ4RSOOANUWVL72DA4XEXTUQSNKSXRJVKMHIVEAPEP",
+    "decoded_fields": {
+      "to": "GCC5UKN2HBSFAQMFCCG7LHTSW3XQMMUOKKEXHQ6SX4H5SNEF3HFVAAOF",
+      "asset": "STARDUST:GCPLNANLXTV2G6NPIRDPOLM5NAO5XH2IPYQBZCTTAKPNV4IRTU5X5B4S",
+      "amount": "130603813699"
+    },
+    "schema_version": 4
+  },
+  "network": "mainnet",
+  "created_at": "2026-12-28T09:50:33.345101902Z",
+  "endpoint_id": "4c12d73e-cc26-44b3-bcde-e03e06b6a995"
+}
+read API /v1/events/0284464222409969664-0000000000:
+{
+  "id": "0284464222409969664-0000000000",
+  "contract_id": "CBG4QGCVAAMHJYQJ4RSOOANUWVL72DA4XEXTUQSNKSXRJVKMHIVEAPEP",
+  "ledger": 66231988,
+  "event_type": "mint",
+  "decode_status": "decoded",
+  "summary_preview": "mint: amount=130603813699"
+}
+
+== 11. Cleanup ==
+webhook deleted: True
+demo done; receiver stopped and demo account removed on exit
+exit=0

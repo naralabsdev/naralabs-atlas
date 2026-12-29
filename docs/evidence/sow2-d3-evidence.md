@@ -2,6 +2,8 @@
 
 Written for: Instawards ambassador reviewer checking SOW 2 Deliverable 3.
 
+**Status (2026-12-29): complete on mainnet.** Registration, list, pause, and delete, with decoded and raw payloads, delivery logs, and a read-back through the read API: [sow2-d3-demo-output-mainnet-2026-12-28.txt](sow2-d3-demo-output-mainnet-2026-12-28.txt). A public HTTPS delivery test on mainnet, 2026-12-29: 980 requests, all answered 200 on the first attempt, 0 bad signatures ([sow2-d3-https-mainnet-2026-12-29.txt](sow2-d3-https-mainnet-2026-12-29.txt)). An endpoint update on mainnet, 2026-12-29: the URL and the contract changed on a live endpoint, and the requests after the change came only for the new contract ([sow2-d3-update-mainnet-2026-12-29.txt](sow2-d3-update-mainnet-2026-12-29.txt)). The 2026-12-20 status below is kept as history.
+
 **Status (2026-12-20): done on the local stack.** The code, tests, demo, and docs are in the repository. The demo passed on the local stack, with a receiver on the Docker host. On 2026-12-21, a test over public HTTPS delivered 2,500 signed decoded events from the local stack to a receiver on the laptop, through a temporary Cloudflare quick tunnel (see section 6, item 1). The D3 code was deployed to the VPS on 2026-12-20 (commit `32dbfad`, from a git bundle), with no webhook registrations there. No live delivery has been run on the VPS. The SOW accepts staged delivery. See section 6.
 
 ## 1. Deliverable requirements and evidence

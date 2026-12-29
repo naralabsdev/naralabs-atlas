@@ -1,0 +1,16 @@
+SOW 2 D3: endpoint update on mainnet (PATCH url and contract_ids)
+Date: 2026-12-29, 11:41 to 11:58 UTC
+Stack: local naralabs-atlas (mainnet ingest), receiver on the laptop behind a temporary Cloudflare quick tunnel (cloudflared 2026.12.2), default settings (HTTPS only, private targets refused).
+Account: a demo account created for this run (verified in psql, as in scripts/webhook-demo.sh), API key labelled update-demo.
+
+Steps and results
+1. POST /v1/webhooks with url https://<tunnel>/naralabs/events, contract CCJVS6IVXAAXWCMFVK6QLWHZHR4RTVRSEZRQ53GOAEDN3VY2BLPVY72J, event_names ["transfer"]. Endpoint id 95cd605e-2180-4e59-a7ea-2e1c9b3be0ba.
+2. Before the change: 8 requests received, all for the old contract CCJVS6IVXAAXWCMFVK6QLWHZHR4RTVRSEZRQ53GOAEDN3VY2BLPVY72J.
+3. PATCH /v1/webhooks/95cd605e-... at 2026-12-29T11:54:39Z with url https://<tunnel>/naralabs/events-v2 and contract_ids ["CDOFW7HNKLUZRLFZST4EW7V3AV4JI5IHMT6BPXXSY2IEFZ4NE5TWU2P4"]. Response (200): url ends in /naralabs/events-v2, contract_ids holds only the new contract, event_names ["transfer"], active true, updated_at 2026-12-29T11:54:40Z.
+4. After the change: 24 requests received, all for the new contract CDOFW7HNKLUZRLFZST4EW7V3AV4JI5IHMT6BPXXSY2IEFZ4NE5TWU2P4. Old contract after the change: 0.
+5. Cleanup: the endpoint was paused (active false) and the receiver and tunnel were stopped.
+
+Notes
+- The receiver logs the request body and headers, not the request path, so the new URL path is shown by the PATCH response and GET, not by the receiver. The receiver received the post-change requests at the same tunnel host.
+- Earlier attempts on the same day (endpoints 799f2978, 1827bbfd, 353d499b, 711e3b94) were paused. They had no effect on this result. One failed because the tunnel did not connect, and others waited on contracts with no new events. This run used a contract with recent activity.
+- The receiver run did not check signatures in this file. Signature checks are in sow2-d3-https-mainnet-2026-12-29.txt.

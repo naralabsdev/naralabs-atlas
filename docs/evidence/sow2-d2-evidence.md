@@ -2,6 +2,8 @@
 
 Written for: Instawards ambassador reviewer checking SOW 2 Deliverable 2.
 
+**Status (2026-12-29): complete on mainnet.** Watch configuration, reload with a changed value (host worker on mainnet, 2026-12-29: `POLL_INTERVAL` 5s to 7s and back, each change logged as `config reloaded via SIGHUP`), and replay after a schema change (mainnet, 2026-12-28: [sow2-d2-demo-output-mainnet-2026-12-28.txt](sow2-d2-demo-output-mainnet-2026-12-28.txt)). The testnet runs below are kept as history.
+
 Status (2026-12-20): done against the SOW 2 targets. Implemented and demonstrated on the local stack (testnet, `scripts/watch-replay-demo.sh`, 2026-12-17). The SOW does not require production deployment for D2. The D2 code is deployed to the VPS (2026-12-20, 03:24 UTC, see `sow2-d1-evidence.md` section 6). `WATCHED_CONTRACTS` and `WATCHED_EVENTS` are empty on the VPS, so production ingest scope is unchanged. The watch and schema-change demo was run on the local stack only. It was not repeated on production, because it temporarily archives and republishes a production schema and changes the ingest scope.
 
 ## 1. Deliverable requirements and evidence

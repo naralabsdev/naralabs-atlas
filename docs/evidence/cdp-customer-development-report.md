@@ -4,7 +4,7 @@ Written for: the Ambassador Chapter Lead and reviewers of the NaraLabs follow-on
 
 **Project:** NaraLabs
 **Period covered:** 30 December 2026 to 1 January 2027
-**Evidence used:** developer survey (12 responses), usability test (4 testers), one developer interview, product demo recording, website traffic (Google Analytics, 30 to 31 December 2026)
+**Evidence used:** developer survey (12 responses), usability test (4 testers), one developer interview, product demo recording, website traffic (Google Analytics, 30 December 2026 to 1 January 2027)
 
 ## 1. Key Findings
 
@@ -12,7 +12,7 @@ Written for: the Ambassador Chapter Lead and reviewers of the NaraLabs follow-on
 - A shared registry of decoded event schemas is the most clearly wanted capability. 10 of 12 survey respondents rated it very useful, and the one interviewee said decoding support would save time.
 - The Explorer could be used without help in the test. All 4 usability testers completed the three tasks (find a mainnet contract, find its schema, read a decoded event).
 - Interest in event history APIs and webhooks is high as a stated preference (10 to 11 of 12 rated each very useful). Nobody has yet used them in a live project, so actual use is not measured.
-- Website traffic in 30 to 31 December 2026: 26 sessions and 198 page views, with most page views on the Explorer and the home page.
+- Website traffic from 30 December 2026 to 1 January 2027: 55 sessions (37 engaged) and 306 page views, with most page views on the Explorer and the home page.
 
 ## 2. Hypotheses
 
